@@ -79,18 +79,18 @@
   }
 
   async function enviarReceitaAoChat(ev) {
-    console.log('[MEMED-AUTO-CHAT] Evento prescricaoImpressa recebido.', ev);
+    // Nunca registrar o payload clínico no console.
 
-    var atendimento = atendimentoAtivo();
+    var atendimento = typeof memedDestinoSeguro === 'function' ? memedDestinoSeguro(ev) : null;
     var atendimentoId = atendimento && atendimento.id ? Number(atendimento.id) : 0;
     var prescriptionId = prescriptionIdDoEvento(ev);
 
     if (!atendimentoId) {
-      console.warn('[MEMED-AUTO-CHAT] Evento recebido sem atendimento ativo.', ev);
+      toast('Envio automático bloqueado: vínculo da prescrição não confirmado. Confira o paciente e anexe manualmente.', 'error');
       return;
     }
     if (!prescriptionId) {
-      console.warn('[MEMED-AUTO-CHAT] Evento recebido sem ID de prescrição.', ev);
+      console.warn('[MEMED-AUTO-CHAT] Evento recebido sem ID de prescrição.');
       return;
     }
 

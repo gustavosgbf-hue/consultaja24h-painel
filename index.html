@@ -2749,11 +2749,9 @@ try {
   renderPainelAtendimento();
   renderSlotTabs();
   if(histVisible) renderHistorico();
-  if(memedCarregado) {
-    try { await configurarPacienteMemed(); } catch(e) { console.warn('[MEMED] Não foi possível atualizar paciente já carregado:',e); }
-  }
+  // Não alterar o paciente de uma sessão Memed já aberta.
   fecharModalEditarPaciente();
-  mostrarToast('Nome, CPF e nascimento atualizados. A Memed usará os novos dados.','success');
+  mostrarToast('Dados atualizados. Feche e reabra a prescrição para atualizar a Memed.','success');
 } catch(e) {
   mostrarToast('Erro ao atualizar dados do paciente.','error');
 } finally {
@@ -3460,8 +3458,8 @@ async function aguardarComandoMemed(promessa, etapa, timeoutMs = 2500) {
   }
 }
 
-async function salvarPrescricaoNoProntuario(dados) {
-  if (!atendimentoAtual) return;
+async function salvarPrescricaoNoProntuario(dados, sessao) {
+  if (!sessao) return;
   try {
     const ts = new Date().toLocaleString('pt-BR', {timeZone:'America/Fortaleza',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
     const linhas = [`--- Prescrição Memed (${ts}) ---`];
@@ -3476,10 +3474,13 @@ async function salvarPrescricaoNoProntuario(dados) {
     if (dados.atestado) linhas.push(`📄 Atestado: ${dados.atestado}`);
     if (dados.link) linhas.push(`🔗 Link: ${dados.link}`);
     const obs = linhas.join('\n');
-    const prontAtual = atendimentoAtual.prontuario || '';
+    const atual = await apiFetch('/api/atendimento/status/' + sessao.id);
+    if (!atual.ok || String(atual.atendimento?.id) !== sessao.id) throw new Error('Atendimento não confirmado');
+    const prontAtual = atual.atendimento.prontuario || '';
     const novoPront = prontAtual ? prontAtual + '\n\n' + obs : obs;
-    await apiFetch('/api/atendimento/prontuario',{method:'POST',json:{filaId:atendimentoAtual.id,prontuario:novoPront}});
-    if (atendimentoAtual) atendimentoAtual.prontuario = novoPront;
+    await apiFetch('/api/atendimento/prontuario',{method:'POST',json:{filaId:sessao.id,prontuario:novoPront}});
+    if (String(atendimentoAtual?.id) !== sessao.id) return;
+    atendimentoAtual.prontuario = novoPront;
     const out = document.getElementById('pront-output');
     if (out && out.style.display !== 'none') {
       const body = out.querySelector('.pront-card-body');
@@ -3490,13 +3491,12 @@ async function salvarPrescricaoNoProntuario(dados) {
 }
 
 async function configurarPacienteMemed() {
-  let pac = atendimentoAtual;
+  let pac = memedSessao?.paciente;
   if (!pac) throw new Error('Nenhum atendimento ativo');
   try {
     const dPac = await apiFetch(`/api/atendimento/status/${pac.id}`);
-    if (dPac.ok && dPac.atendimento) {
+    if (dPac.ok && dPac.atendimento && String(dPac.atendimento.id) === String(memedSessao.id)) {
       Object.assign(pac, dPac.atendimento);
-      pac = atendimentoAtual || pac;
     }
   } catch(e) {}
   const nomeCompleto = (pac.nome_completo || pac.paciente_nome || pac.nome || '').trim() || 'Paciente';
@@ -3526,8 +3526,7 @@ async function configurarPacienteMemed() {
     );
     console.log('[MEMED] Paciente configurado.');
   } catch (e) {
-    if (e?.codigo !== 'MEMED_TIMEOUT') throw e;
-    console.warn('[MEMED] setPaciente enviado, mas o SDK legado não confirmou; continuando.');
+    throw e;
   }
 }
 
@@ -3543,6 +3542,8 @@ async function mostrarModuloMemed() {
     console.warn('[MEMED] Configurações opcionais não confirmadas; continuando.');
   }
   await configurarPacienteMemed();
+  if (!memedSessao) throw new Error('Sessão encerrada');
+  memedSessao.pronta = true;
   console.log('[MEMED] Exibindo módulo de prescrição.');
   abrirMemedDrawer();
   try {
@@ -3560,25 +3561,29 @@ function registrarEventosMemed() {
 
   try {
     MdHub.event.add('prescricaoImpressa', async (ev) => {
+      const sessao = memedDestinoSeguro(ev);
+      if (!sessao) return mostrarToast('Prescrição emitida: vínculo não confirmado. Confira o paciente antes de anexar.','error');
       const p = ev?.prescricao || ev || {};
       await salvarPrescricaoNoProntuario({
         link: p.link || '',
         medicamentos: p.medicamentos || p.itens || [],
         exames: p.exames || [],
         atestado: p.atestado || ''
-      });
+      }, sessao);
     });
 
     MdHub.event.add('prescricaoExcluida', async (ev) => {
       const link = ev?.prescricao?.link || ev?.link || '';
-      if (link && atendimentoAtual && atendimentoAtual.prontuario) {
+      const sessao = memedDestinoSeguro(ev);
+      if (sessao && String(atendimentoAtual?.id) === sessao.id && link && atendimentoAtual.prontuario) {
         try {
           const novoPront = atendimentoAtual.prontuario
             .split('\n\n')
             .filter(l => !l.includes(link))
             .join('\n\n');
           await apiFetch('/api/atendimento/prontuario',{method:'POST',json:{filaId:atendimentoAtual.id,prontuario:novoPront}});
-          if (atendimentoAtual) atendimentoAtual.prontuario = novoPront;
+          if (String(atendimentoAtual?.id) !== sessao.id) return;
+          atendimentoAtual.prontuario = novoPront;
           const out = document.getElementById('pront-output');
           if (out && out.style.display !== 'none') {
             const body = out.querySelector('.pront-card-body');
@@ -3610,13 +3615,30 @@ function registrarEventosMemed() {
   } catch(e) {}
 }
 
+let memedSessao = null;
 let memedAbrindo = false;
+function memedDestinoSeguro(ev) {
+  const sessao = memedSessao;
+  if (!sessao || !sessao.pronta) return null;
+  const p = ev?.prescricao || ev?.prescription || ev?.data?.prescricao || ev?.data?.prescription || ev?.data || ev || {};
+  const paciente = p.paciente || p.patient || ev?.paciente || ev?.patient;
+  const externo = paciente?.idExterno || paciente?.id_externo || paciente?.external_id || paciente?.externalId;
+  // Sem identidade verificável no evento, não gravar nem enviar automaticamente.
+  if (String(externo || '') !== 'paciente-' + sessao.id) return null;
+  return sessao;
+}
 async function abrirMemed() {
   if (!atendimentoAtual) return mostrarToast('Nenhum atendimento ativo','error');
+  if (memedSessao && document.getElementById('memed-modal-experimental')?.classList.contains('ativo')) {
+    if (String(memedSessao.id) !== String(atendimentoAtual.id)) return mostrarToast('Finalize ou feche a prescrição anterior antes de abrir outra.','error');
+    restaurarMemedPip();
+    return;
+  }
   // [MEMED-CICLO] Uma abertura por vez: chamadas paralelas de setPaciente/show
   // durante a reabertura podem deixar o módulo preso no estado anterior.
   if (memedAbrindo) return;
   memedAbrindo = true;
+  memedSessao = {id: String(atendimentoAtual.id), paciente: {...atendimentoAtual}, pronta: false};
   let liberarNoOnload = false;
   try {
     liberarNoOnload = await abrirMemedCiclo();
@@ -4038,7 +4060,7 @@ function abrirEdicaoPacienteMobile() {
     <div class="trocar-err" id="trocar-err"></div>
   </div>
 </div>
-<script src="/memed-auto-chat.js?v=4"></script>
+<script src="/memed-auto-chat.js?v=5"></script>
 <script src="/memed-open-fix-v4.js?v=8"></script>
 <script src="/admin-pacientes.js?v=1"></script>
 
