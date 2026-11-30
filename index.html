@@ -426,17 +426,18 @@
 <div class="modal-overlay" id="modal-atendimento-manual" onclick="if(event.target===this)fecharAtendimentoManual()">
   <div class="modal">
     <div class="modal-title">Novo atendimento manual</div>
-    <div class="modal-sub">Uso exclusivo do administrador. Não gera cobrança nem aparece para outros médicos.</div>
+    <div class="modal-sub">Uso exclusivo do administrador. Não gera cobrança e fica atribuído ao médico selecionado.</div>
     <div class="modal-field"><label for="manual-nome">Nome completo</label><input class="modal-input" id="manual-nome" type="text" maxlength="160" autocomplete="off"></div>
     <div class="modal-field"><label for="manual-tel">Telefone</label><input class="modal-input" id="manual-tel" type="tel" maxlength="15" inputmode="numeric" autocomplete="off"></div>
     <div class="modal-field"><label for="manual-cpf">CPF (opcional)</label><input class="modal-input" id="manual-cpf" type="text" maxlength="14" inputmode="numeric" autocomplete="off" oninput="mascararCpfEdicao(this)"></div>
     <div class="modal-field"><label for="manual-nascimento">Data de nascimento (opcional)</label><input class="modal-input" id="manual-nascimento" type="date"></div>
     <div class="modal-field"><label for="manual-email">E-mail (opcional)</label><input class="modal-input" id="manual-email" type="email" maxlength="180" autocomplete="off"></div>
     <div class="modal-field"><label for="manual-tipo">Modalidade</label><select class="modal-input" id="manual-tipo"><option value="chat">Chat</option><option value="video">Vídeo</option></select></div>
+    <div class="modal-field"><label for="manual-medico">Médico responsável</label><select class="modal-input" id="manual-medico"><option value="">Carregando médicos...</option></select></div>
     <div class="modal-field"><label for="manual-motivo">Motivo / relato inicial</label><textarea class="modal-input" id="manual-motivo" rows="3" maxlength="500" placeholder="Ex.: Suporte iniciou o atendimento após falha no fluxo."></textarea></div>
     <div class="modal-actions">
       <button class="btn-cancel" onclick="fecharAtendimentoManual()">Cancelar</button>
-      <button class="btn-confirm" id="btn-criar-manual" onclick="criarAtendimentoManual()">Criar e abrir</button>
+      <button class="btn-confirm" id="btn-criar-manual" onclick="criarAtendimentoManual()">Criar atendimento</button>
     </div>
   </div>
 </div>
@@ -3120,10 +3121,21 @@ else { mostrarToast(d.error||'Erro ao cancelar','error'); btn.disabled=false; bt
 } catch(e) { mostrarToast('Erro de conexão','error'); btn.disabled=false; btn.innerHTML=cjIco('x')||'×'; }
 }
 
-function abrirAtendimentoManual() {
+async function abrirAtendimentoManual() {
 if(!isAdminAtual()){mostrarToast('Acesso exclusivo do administrador.','error');return;}
 document.getElementById('modal-atendimento-manual').classList.add('open');
 setTimeout(()=>document.getElementById('manual-nome').focus(),50);
+const sel=document.getElementById('manual-medico'), btn=document.getElementById('btn-criar-manual');
+btn.disabled=true;sel.replaceChildren(new Option('Carregando médicos...',''));
+try {
+const d=await apiFetch('/api/admin/medicos',{_admin:true});
+if(!d.ok) throw new Error('Falha ao carregar médicos');
+sel.replaceChildren(new Option('Selecione um médico',''));
+for(const m of (d.medicos||[]).filter(m=>m.ativo && m.status==='aprovado')) sel.add(new Option(m.nome+(m.crm?' — CRM '+m.crm:''),String(m.id)));
+if(medico && [...sel.options].some(o=>o.value===String(medico.id))) sel.value=String(medico.id);
+btn.disabled=false;
+}catch(e){sel.replaceChildren(new Option('Erro ao carregar médicos',''));mostrarToast('Não foi possível carregar os médicos. Reabra o formulário.','error');}
+
 }
 
 function fecharAtendimentoManual() {
@@ -3140,13 +3152,16 @@ cpf:document.getElementById('manual-cpf').value.trim(),
 data_nascimento:document.getElementById('manual-nascimento').value,
 email:document.getElementById('manual-email').value.trim(),
 tipo:document.getElementById('manual-tipo').value,
+medico_id:Number(document.getElementById('manual-medico').value),
 motivo:document.getElementById('manual-motivo').value.trim()
 };
 if(!payload.nome||!payload.tel){mostrarToast('Informe nome e telefone.','error');return;}
+if(!payload.medico_id){mostrarToast('Selecione o médico responsável.','error');return;}
 btn.disabled=true;btn.textContent='Criando...';
 try{
 const d=await apiFetch('/api/admin/atendimentos/manual',{method:'POST',_admin:true,json:payload});
 if(!d.ok){mostrarToast(d.error||'Erro ao criar atendimento.','error');return;}
+if(medico && String(d.atendimento.medico_id)===String(medico.id)){
 const slotLivre=encontrarSlotLivre(true);
 slots[slotLivre]=criarSlot(d.atendimento);
 slotAtivo=slotLivre;
@@ -3155,13 +3170,14 @@ modoHistorico=false;
 sessionStorage.setItem('atendimentoAtual',JSON.stringify(d.atendimento));
 timerSegundos=0;iniciarTimer();
 renderSlotTabs();renderPainelAtendimento();renderEstado();
+}
 fecharAtendimentoManual();
 ['manual-nome','manual-tel','manual-cpf','manual-nascimento','manual-email','manual-motivo'].forEach(id=>document.getElementById(id).value='');
 document.getElementById('manual-tipo').value='chat';
 fecharSidebarMobile();
-mostrarToast('Atendimento manual criado.','success');
+mostrarToast('Atendimento manual atribuído a '+(d.atendimento.medico_nome||'médico selecionado')+'.','success');
 }catch(e){mostrarToast('Erro de conexão.','error');}
-finally{btn.disabled=false;btn.textContent='Criar e abrir';}
+finally{btn.disabled=false;btn.textContent='Criar atendimento';}
 }
 
 let histData=[], histVisible=false;
