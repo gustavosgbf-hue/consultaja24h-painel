@@ -3213,6 +3213,10 @@ fecharAtendimentoManual();
 document.getElementById('manual-tipo').value='chat';
 fecharSidebarMobile();
 mostrarToast('Atendimento manual atribuído a '+(d.atendimento.medico_nome||'médico selecionado')+'.','success');
+if(d.linkRetorno && d.linkRetorno.includes('#k=')){
+  window.prompt('Atendimento criado. Copie o link seguro e envie somente ao paciente:',d.linkRetorno);
+}
+
 }catch(e){mostrarToast('Erro de conexão.','error');}
 finally{btn.disabled=false;btn.textContent='Criar atendimento';}
 }
