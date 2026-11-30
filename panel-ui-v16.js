@@ -147,6 +147,9 @@
   // ── Render das abas ──────────────────────────────────────────────────────
   function render(wrap, itensBrutos, ativoIdx, ativar) {
     if (!wrap) return;
+    var anterior = ultimo.ativo;
+    var scrollAnterior = wrap.scrollLeft;
+    var indicador = wrap.querySelector('.cj-slot-glass');
     var itens = normalizar(itensBrutos);
     ultimo = { wrap: wrap, itens: itens, ativo: ativoIdx, ativar: ativar };
     // Limpeza: ids que não estão mais ativos (encerrados) saem do conjunto; ativo nunca fica oculto.
@@ -218,9 +221,39 @@
     itens.forEach(function (it) { if (!it.temNova) delete naoLidasAnunciadas[it.id]; });
 
     wrap.textContent = '';
+    if (!indicador) {
+      indicador = el('span', 'cj-slot-glass');
+      indicador.setAttribute('aria-hidden', 'true');
+    }
+    wrap.appendChild(indicador);
     wrap.appendChild(frag);
+    wrap.scrollLeft = scrollAnterior;
     if (!wrap.__cj16) {
       wrap.__cj16 = true;
+      // Swipe somente na faixa de seleção, nunca no chat, formulário ou prescrição.
+      // Se a faixa tiver overflow, preserva o scroll nativo e a seleção por toque.
+      var inicio = null;
+      wrap.addEventListener('touchstart', function (e) {
+        inicio = null;
+        if (e.touches.length !== 1 || !document.body.classList.contains('chat-fullscreen') ||
+            wrap.scrollWidth > wrap.clientWidth + 2 || e.target.closest('.cj16-slot-more')) return;
+        var t = e.touches[0];
+        inicio = { x: t.clientX, y: t.clientY };
+      }, {passive:true});
+      wrap.addEventListener('touchcancel', function () { inicio = null; }, {passive:true});
+      wrap.addEventListener('touchend', function (e) {
+        var start = inicio; inicio = null;
+        if (!start || e.changedTouches.length !== 1 || ultimo.wrap !== wrap ||
+            document.querySelector('.modal-overlay.open, #chat-dados-sheet.open, #memed-modal-experimental.open')) return;
+        var t = e.changedTouches[0], dx = t.clientX - start.x, dy = t.clientY - start.y;
+        if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+        var botoes = Array.from(wrap.querySelectorAll('.slot-tab-btn'));
+        var pos = botoes.findIndex(function (b) { return b.classList.contains('active'); });
+        var destino = botoes[pos + (dx < 0 ? 1 : -1)];
+        if (pos < 0 || !destino || typeof ultimo.ativar !== 'function') return;
+        e.preventDefault();
+        ultimo.ativar(Number(destino.dataset.slotIdx));
+      }, {passive:false});
       wrap.addEventListener('click', function (e) {
         var t = e.target.closest && e.target.closest('button');
         if (!t || !wrap.contains(t)) return;
@@ -231,9 +264,23 @@
     }
     // Mantém a aba ativa visível na faixa horizontal.
     var at = wrap.querySelector('.slot-tab-btn.active');
-    if (at && at.scrollIntoView && wrap.scrollWidth > wrap.clientWidth) {
-      try { at.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
+    function ajustarFaixa() {
+      if (!at || !wrap.isConnected || !wrap.clientWidth) return;
+      var x = at.offsetLeft;
+      indicador.style.width = at.offsetWidth + 'px';
+      indicador.style.height = at.offsetHeight + 'px';
+      indicador.style.transform = 'translate3d(' + x + 'px,' + at.offsetTop + 'px,0)';
+      indicador.style.opacity = '1';
+      if (anterior !== ativoIdx && wrap.scrollWidth > wrap.clientWidth) {
+        var margem = 8;
+        var fim = x + at.offsetWidth + margem;
+        var alvo = x - margem < wrap.scrollLeft ? x - margem :
+          fim > wrap.scrollLeft + wrap.clientWidth ? fim - wrap.clientWidth : wrap.scrollLeft;
+        wrap.scrollTo({left: Math.max(0, alvo), behavior: 'auto'});
+      }
     }
+    ajustarFaixa();
+    requestAnimationFrame(ajustarFaixa);
     atualizarMenus(); atualizarFolha();
   }
 
@@ -520,10 +567,6 @@
       var envio = document.getElementById('chat-medico-send');
       if (envio) envio.addEventListener('click', function () { setTimeout(function () { if (!ta.value) ajustarAltura(ta); }, 0); });
       ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) setTimeout(function () { if (!ta.value) ajustarAltura(ta); }, 0); });
-      ta.addEventListener('focus', function () {
-        if (!document.body.classList.contains('chat-fullscreen')) return;
-        setTimeout(function () { try { ta.scrollIntoView({ block: 'nearest' }); } catch (_) {} }, 250);
-      });
     }
     var vv = window.visualViewport;
     var root = document.documentElement;

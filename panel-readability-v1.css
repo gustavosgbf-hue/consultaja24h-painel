@@ -170,3 +170,78 @@ html[data-theme] #chat-mobile-header .cmh-nome{font-size:var(--cj-read-title)!im
  html[data-theme] #state-atend .atend-nome{font-size:var(--cj-read-title)!important}
  html[data-theme] #state-atend #atend-tabs .tab{font-size:var(--cj-read-tab)!important}
 }
+
+/* Mobile chat: one viewport, one flex column. No competing fixed heights or
+   scrollIntoView on the page. Keep the patient identity and actions visible. */
+@media(max-width:768px){
+ html[data-theme] body.chat-fullscreen:not(.cj-history-view) #screen-app{
+  position:fixed!important;inset:0 0 auto!important;
+  height:var(--cj16-vvh,100dvh)!important;min-height:0!important;max-height:none!important;
+  overflow:hidden!important;
+ }
+ html[data-theme] body.chat-fullscreen:not(.cj-history-view) #screen-app>.nav{
+  position:relative!important;top:auto!important;box-sizing:border-box;
+  height:calc(58px + env(safe-area-inset-top,0px))!important;
+  padding-top:env(safe-area-inset-top,0px)!important;
+ }
+ html[data-theme] body.chat-fullscreen:not(.cj-history-view) #screen-app>.app-body{
+  position:absolute!important;inset:calc(58px + env(safe-area-inset-top,0px)) 0 0!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:hidden!important;
+ }
+ html[data-theme] body.chat-fullscreen.cj16-teclado:not(.cj-history-view) #screen-app>.app-body{top:0!important}
+ html[data-theme] body.chat-fullscreen:not(.cj-history-view) #screen-app .main,
+ html[data-theme] body.chat-fullscreen:not(.cj-history-view) #screen-app #state-atend{
+  height:100%!important;max-height:100%!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box;
+ }
+ html[data-theme] body.chat-fullscreen:not(.cj-history-view) #state-atend>#chat-mobile-header{
+  padding:6px max(8px,env(safe-area-inset-right,0px)) 6px max(8px,env(safe-area-inset-left,0px))!important;
+  flex:0 0 auto!important;min-height:56px!important;
+ }
+ html[data-theme] body.chat-fullscreen #chat-mobile-header .cmh-actions{gap:4px!important}
+ html[data-theme] body.chat-fullscreen #chat-mobile-header .cmh-btn,
+ html[data-theme] body.chat-fullscreen #chat-mobile-header .cmh-back{
+  min-width:44px!important;min-height:44px!important;height:44px!important;
+ }
+ html[data-theme] body.chat-fullscreen #chat-mobile-header .cmh-btn.green{width:44px!important;padding:0!important}
+ html[data-theme] body.chat-fullscreen #chat-mobile-header .cmh-btn.green>span{
+  position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;
+ }
+ html[data-theme] body.chat-fullscreen #chat-mobile-header .cmh-btn.red.cj16-encerrar-legado{
+  display:inline-flex!important;width:44px!important;padding:0!important;
+ }
+ html[data-theme] body.chat-fullscreen #chat-mobile-header .cmh-btn.red>span{
+  position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;
+ }
+ html[data-theme] body.chat-fullscreen #state-atend>.slot-tabs.visivel{
+  position:relative;isolation:isolate;flex:0 0 auto!important;min-height:52px!important;
+  padding:6px 8px!important;overflow-x:auto!important;overflow-y:hidden!important;
+  scroll-behavior:auto!important;touch-action:pan-x;scrollbar-width:none;
+  background:var(--cj-surface-2)!important;
+ }
+ html[data-theme] body.chat-fullscreen #slot-tabs .slot-tab-btn{
+  z-index:1;min-height:40px!important;height:40px!important;border-radius:13px!important;
+  background:transparent!important;box-shadow:none!important;
+ }
+ html[data-theme] body.chat-fullscreen #slot-tabs .slot-tab-btn.active{
+  border-color:transparent!important;background:transparent!important;box-shadow:none!important;
+ }
+ html[data-theme] body.chat-fullscreen #slot-tabs .cj-slot-glass{
+  position:absolute;top:0;left:0;z-index:0;pointer-events:none;opacity:0;
+  border-radius:13px;background:var(--cj-accent-soft);
+  border:1px solid var(--cj-accent-line);
+  box-shadow:0 2px 7px rgba(0,0,0,.08),inset 0 1px 1px rgba(255,255,255,.2);
+  backdrop-filter:blur(12px) saturate(135%);-webkit-backdrop-filter:blur(12px) saturate(135%);
+  transition:transform .32s cubic-bezier(.2,.9,.2,1),width .32s ease,height .32s ease;
+ }
+ html[data-theme] body.chat-fullscreen #slot-tabs .cj16-slot-more{z-index:2}
+ html[data-theme] body.chat-fullscreen #tab-consulta.active .chat-medico-input{
+  flex-shrink:0!important;
+ }
+ @media(prefers-reduced-motion:reduce){
+  html[data-theme] body.chat-fullscreen #slot-tabs .cj-slot-glass{transition:none!important}
+ }
+}
+.cj-slot-glass{display:none}
+@media(max-width:768px){html[data-theme] body.chat-fullscreen #slot-tabs .cj-slot-glass{display:block}}
