@@ -427,7 +427,7 @@
   <div class="modal">
     <div class="modal-title">Novo atendimento manual</div>
     <div class="modal-sub">Uso exclusivo do administrador. Não gera cobrança e fica atribuído ao médico selecionado.</div>
-    <div class="modal-field"><label>Pacientes recentes (opcional)</label><div id="manual-sugestoes" style="display:flex;flex-direction:column;gap:6px" aria-live="polite"></div></div>
+    <div class="modal-field"><label>Pacientes recentes (opcional)</label><div id="manual-sugestoes" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto" aria-live="polite"></div></div>
     <div class="modal-field"><label for="manual-nome">Nome completo</label><input class="modal-input" id="manual-nome" type="text" maxlength="160" autocomplete="off"></div>
     <div class="modal-field"><label for="manual-tel">Telefone</label><input class="modal-input" id="manual-tel" type="tel" maxlength="15" inputmode="numeric" autocomplete="off"></div>
     <div class="modal-field"><label for="manual-cpf">CPF (opcional)</label><input class="modal-input" id="manual-cpf" type="text" maxlength="14" inputmode="numeric" autocomplete="off" oninput="mascararCpfEdicao(this)"></div>
@@ -3131,7 +3131,7 @@ async function carregarSugestoesManual(){
     if(versao!==manualSugestoesVersao)return;
     if(!d.ok)throw new Error('Sugestões indisponíveis');
     lista.replaceChildren();
-    for(const p of (d.pacientes||[]).slice(0,3)){
+    for(const p of (d.pacientes||[])){
       const b=document.createElement('button');
       b.type='button';b.className='btn-cancel';
       b.style.cssText='text-align:left;white-space:normal;width:100%;padding:8px 10px';
