@@ -145,6 +145,7 @@
     <a id="admin-push-btn" href="/admin-notificacoes.html" class="cj-side-action" style="display:none;text-decoration:none;align-items:center">🔔 Campanhas do aplicativo</a>
     <button id="admin-manual-btn" class="cj-side-action" onclick="abrirAtendimentoManual()" style="display:none"><svg class="cj-i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Novo atendimento manual</button>
     <button id="escala-prioridade-btn" class="cj-side-action" onclick="abrirEscalaPrioridade()" style="display:none"><svg class="cj-i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Turnos prioritários</button>
+    <button id="modo-teste-btn" class="cj-side-action" onclick="abrirModoTeste()" style="display:none"><svg class="cj-i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Ambiente de Testes</button>
     <!-- IDs legados para compatibilidade com funções do backend, sem seção de agendamento na UI médica. -->
     <div hidden style="display:none!important" aria-hidden="true"><span id="agend-count">0</span><div id="agend-lista" style="display:none"></div></div>
     <div class="sidebar-title" id="admin-tab-btn" style="display:none" onclick="toggleAdmin()"><svg class="sidebar-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Médicos pendentes <span class="fila-count" id="admin-pendente-count">0</span></div>
@@ -1206,6 +1207,8 @@ const btnManual=document.getElementById('admin-manual-btn');
 if(btnManual)btnManual.style.display=adminAtual?'block':'none';
 const btnEscala=document.getElementById('escala-prioridade-btn');
 if(btnEscala)btnEscala.style.display=podeEditarEscalaPrioridade()?'block':'none';
+const btnModoTeste=document.getElementById('modo-teste-btn');
+if(btnModoTeste)btnModoTeste.style.display=adminAtual?'block':'none';
 if (adminAtual) { carregarMedicosPendentes(); buscarRenovacoes(); }
 mostrarToast('Bem-vindo, '+medico.nome.split(' ')[0]+'!', 'success');
 // No consultation-on-duty mode: queue is available throughout the authenticated session.
@@ -2333,6 +2336,11 @@ async function enviarArquivoChat() {
   if (!arquivosPendentes.length) return;
   const slot = slots[slotAtivo];
   if (!slot || !slot.atendimento) return;
+  if (Number(slot.atendimento.id) < 0) {
+    arquivosPendentes.splice(0); cancelarArquivo();
+    mostrarToast('Envio de arquivos fica desativado no Ambiente de Testes.', 'info');
+    return;
+  }
   const pendentes = arquivosPendentes.splice(0);
   cancelarArquivo(); // limpa preview visual após envio
   pendentes.forEach(file => { enviarArquivoUnico(file, slot.atendimento.id); });
@@ -3316,6 +3324,9 @@ async function salvarDadosRegulatorios() {
 let memedCarregado = false;
 let memedToken = null;
 let memedEventosRegistrados = false;
+// Ambiente da Memed carregado nesta página: 'producao' ou 'homologacao' (Ambiente de Testes).
+// Os dois SDKs não podem coexistir: trocar exige recarregar o painel.
+let memedAmbiente = null;
 
 function setMemedCarregando(carregando) {
   const aviso = document.getElementById('memed-loading');
@@ -3707,6 +3718,14 @@ async function abrirMemed() {
 }
 
 async function abrirMemedCiclo() {
+  const memedTeste = Number(memedSessao?.id) < 0;
+  const ambienteDesejado = memedTeste ? 'homologacao' : 'producao';
+  if (memedAmbiente && memedAmbiente !== ambienteDesejado) {
+    mostrarToast(memedTeste
+      ? 'A Memed real já foi aberta nesta aba. Use "Abrir como médico" do Ambiente de Testes (nova aba) para a Memed de homologação.'
+      : 'Esta aba está com a Memed de homologação (testes). Recarregue o painel para prescrever para pacientes reais.', 'error');
+    return;
+  }
   setMemedCarregando(true);
 
   // SDK já carregado — reabre sem recarregar script
@@ -3724,7 +3743,7 @@ async function abrirMemedCiclo() {
 
   try {
     // 1. Token
-    const data = await apiFetch('/api/memed/token');
+    const data = memedTeste ? await apiFetch('/api/admin/modo-teste/memed/token') : await apiFetch('/api/memed/token');
     if (!data.ok || !data.token) {
       setMemedCarregando(false);
       if (data.code === 'missing_regulatory_data') {
@@ -3756,7 +3775,18 @@ async function abrirMemedCiclo() {
     script.setAttribute('data-color', '#b4e05a');
     script.setAttribute('data-token', memedToken);
     if (prepararMemedTeste()) script.setAttribute('data-container', 'memed-container-experimental');
-    script.src = 'https://partners.memed.com.br/integration.js';
+    if (memedTeste) {
+      // Homologação: script vem do backend e só pode ser do domínio de integrações (testes) da Memed.
+      if (!/^https:\/\/integrations\.memed\.com\.br\//.test(String(data.script || ''))) {
+        setMemedCarregando(false);
+        mostrarToast('Memed de homologação indisponível.', 'error');
+        return;
+      }
+      script.src = data.script;
+    } else {
+      script.src = 'https://partners.memed.com.br/integration.js';
+    }
+    memedAmbiente = ambienteDesejado;
 
     script.onload = async () => {
       try {
@@ -4120,6 +4150,7 @@ function abrirEdicaoPacienteMobile() {
 <script src="/memed-auto-chat.js?v=5"></script>
 <script src="/memed-open-fix-v4.js?v=8"></script>
 <script src="/admin-pacientes.js?v=1"></script>
+<script src="/panel-modo-teste.js?v=1"></script>
 
 <script>
 // CJ24H-PUSH-DEEPLINK-V2

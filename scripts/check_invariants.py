@@ -24,14 +24,16 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'painel-redesign-v5-deep'
 
 PERMITIDOS_NOVOS = {
-    'ids': {'memed-container-experimental','memed-modal-fechar','memed-modal-janela','memed-modal-topo','memed-pip-grip','memed-pip-min','memed-pip-resize','memed-pip-toggle', 'cj-status-menu', 'cj-status-btn', 'cj-status-pop', 'cj-menu-ganhos', 'cj-theme-slot-nav', 'cj-notify-close', 'cj-notify-enabled', 'cj-notify-fila', 'cj-notify-live-dot', 'cj-notify-mensagens', 'cj-notify-pop', 'cj-notify-status', 'cj-notify-trigger', 'cj-notify-wrap'},
-    'handlers': {"if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirHistoricoAtendimento(${Number(a.id)||0})}"},
+    'ids': {'memed-container-experimental','memed-modal-fechar','memed-modal-janela','memed-modal-topo','memed-pip-grip','memed-pip-min','memed-pip-resize','memed-pip-toggle', 'cj-status-menu', 'cj-status-btn', 'cj-status-pop', 'cj-menu-ganhos', 'cj-theme-slot-nav', 'cj-notify-close', 'cj-notify-enabled', 'cj-notify-fila', 'cj-notify-live-dot', 'cj-notify-mensagens', 'cj-notify-pop', 'cj-notify-status', 'cj-notify-trigger', 'cj-notify-wrap', 'modo-teste-btn'},
+    'handlers': {"if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirHistoricoAtendimento(${Number(a.id)||0})}", "abrirModoTeste()"},
     # GET somente leitura, disparado apenas por clique explícito em "$ Ganhos" (window.cjGanhosFonte).
     # Depende de triagem-api feat/medico-ganhos-backend publicado em produção (ver docs/ganhos-medico.md).
-    'api': collections.Counter({"'/api/medico/ganhos'": 1, "path": 1, "'/api/web-push/public-key'": 1, "'/api/admin/medicos/repasses?periodo='+encodeURIComponent(periodo": 1, "'/api/admin/medicos/repasses/confirmar'": 1}),
+    'api': collections.Counter({"'/api/medico/ganhos'": 1, "path": 1, "'/api/web-push/public-key'": 1, "'/api/admin/medicos/repasses?periodo='+encodeURIComponent(periodo": 1, "'/api/admin/medicos/repasses/confirmar'": 1,
+                                   # Ambiente de Testes: token da Memed de homologação (somente admin; validado no backend).
+                                   "'/api/admin/modo-teste/memed/token'": 1}),
     'fetch': collections.Counter(),
     # v16: camada visual (abas compactas, ocultar só na barra, composer). Sem rede, sem novos IDs/handlers no HTML.
-    'assets': {'/panel-memed-floating.css?v=1', '/panel-v6.css?v=1', '/panel-v6.js?v=1', '/panel-repasses-admin.js?v=1', '/panel-ui-v16.css?v=1', '/panel-ui-v16.js?v=1', '/panel-motion-v17.css?v=1', '/panel-notify-v1.css?v=1', '/panel-notify-v1.js?v=1', '/panel-readability-v1.css?v=2', '/panel-readability-v1.js?v=2'},
+    'assets': {'/panel-memed-floating.css?v=1', '/panel-v6.css?v=1', '/panel-v6.js?v=1', '/panel-repasses-admin.js?v=1', '/panel-ui-v16.css?v=1', '/panel-ui-v16.js?v=1', '/panel-motion-v17.css?v=1', '/panel-notify-v1.css?v=1', '/panel-notify-v1.js?v=1', '/panel-readability-v1.css?v=2', '/panel-readability-v1.js?v=2', '/panel-modo-teste.js?v=1'},
 }
 
 
