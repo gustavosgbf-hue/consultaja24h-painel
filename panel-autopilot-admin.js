@@ -32,12 +32,27 @@ async function carregar(){
  if(!isAdmin()){close();return}
  const atual=++nonce;corpo.textContent='';corpo.appendChild(novo('p','cj-fin-empty','Carregando…'));
  try{
-  const [d,ind,coo,mp]=await Promise.all([window.cjAutopilotFonte(),window.cjAutopilotIndicadores().catch(()=>null),window.cjCoortes().catch(()=>null),window.cjModoProprietario().catch(()=>null)]);
-  if(atual!==nonce)return;if(!d||d.ok!==true)throw Error(d?.error||'indisponível');d._ind=ind;d._coo=coo;d._mp=mp;render(d);}
+  const [d,ind,coo,mp,cac]=await Promise.all([window.cjAutopilotFonte(),window.cjAutopilotIndicadores().catch(()=>null),window.cjCoortes().catch(()=>null),window.cjModoProprietario().catch(()=>null),(window.cjAutopilotCac?window.cjAutopilotCac():Promise.resolve(null)).catch(()=>null)]);
+  if(atual!==nonce)return;if(!d||d.ok!==true)throw Error(d?.error||'indisponível');d._ind=ind;d._coo=coo;d._mp=mp;d._cac=cac;render(d);}
  catch(err){if(atual!==nonce)return;corpo.textContent='';corpo.appendChild(novo('p','cj-fin-empty','Autopilot indisponível agora. '+(err.message||'')));}
 }
 function card(titulo,sub){const c=novo('section','cj-fin-card');c.appendChild(novo('h3',null,titulo));if(sub)c.appendChild(novo('p',null,sub));return c;}
 function botao(txt,cls,fn){const b=novo('button',cls||'cj-fin-refresh',txt);b.type='button';b.addEventListener('click',fn);return b;}
+const CORES_CAC={verde:'#12a875',amarelo:'#d4a017',laranja:'#e07b24',vermelho:'#d64545'};
+const dataBr=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7):'';
+function cardCac(c){
+ const R=c.regua||{},a=c.atual||{},b=c.anterior||{};
+ const x=card('Custo por paciente novo (Google, 7 dias)','Gasto total da janela ÷ pacientes novos do Google na janela. Informativo: nada é alterado no Google Ads.');
+ const linha=(j,rot)=>{const w=novo('div','cj-fin-aviso');w.style.display='flex';w.style.alignItems='center';w.style.gap='10px';w.style.flexWrap='wrap';
+  const dot=novo('span');dot.style.cssText='width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:'+(j.faixa?CORES_CAC[j.faixa.cor]:'#999');w.appendChild(dot);
+  const t=novo('div');t.style.flex='1';t.appendChild(novo('b',null,rot+' ('+dataBr(j.de)+' a '+dataBr(j.ate)+'): '+(j.cac===null?'sem pacientes novos':brl(j.cac))));
+  t.appendChild(novo('div',null,brl(j.gasto)+' gastos · '+j.novos+' pacientes novos'+(j.dias_com_gasto<7?' · '+j.dias_com_gasto+' de 7 dias com dado de gasto':'')));w.appendChild(t);
+  if(j.faixa){const f=novo('span',null,j.faixa.faixa+' · '+j.faixa.decisao);f.style.cssText='font-weight:600;color:'+CORES_CAC[j.faixa.cor];w.appendChild(f);}
+  return w;};
+ const box=novo('div','cj-fin-avisos');box.appendChild(linha(a,'Últimos 7 dias'));box.appendChild(linha(b,'7 dias anteriores'));x.appendChild(box);
+ x.appendChild(novo('p',null,(c.confirmada?'Faixa confirmada nas duas janelas. ':'Faixa ainda não confirmada: as duas janelas estão em faixas diferentes. ')+'Meta: abaixo de '+brl(R.alvo)+'. Teto de equilíbrio estimado em 120 dias: '+brl(R.teto_equilibrio)+'. Orçamento de referência: '+brl(R.orcamento_ref)+'/dia.'));
+ return x;
+}
 function render(d){
  corpo.textContent='';
  const cfg=d.config||{},sync=d.ultimo_sync,snap=d.snapshot;
@@ -49,6 +64,7 @@ function render(d){
  kp('Orçamento atual',camp?brl(camp.orcamento):'–',camp?camp.nome:'');
  kp('CPA desejado atual',camp&&camp.tcpa?brl(camp.tcpa):'–',camp?(camp.estrategia||''):'');
  corpo.appendChild(k);
+ if(d._cac&&d._cac.ok)corpo.appendChild(cardCac(d._cac));
  const alertas=sync?.dados?.alertas||[];
  if(alertas.length){const a=card('Alertas');const box=novo('div','cj-fin-avisos');alertas.forEach(x=>{const e=novo('div','cj-fin-aviso');e.appendChild(novo('b',null,'Atenção. '));e.appendChild(document.createTextNode(x.mensagem));box.appendChild(e);});a.appendChild(box);corpo.appendChild(a);}
 
