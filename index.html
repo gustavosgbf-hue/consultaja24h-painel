@@ -29,7 +29,7 @@
 <script src="/panel-notify-v1.js?v=1" defer></script>
 <script src="/panel-repasses-admin.js?v=1" defer></script>
 <script src="/panel-financeiro-admin.js?v=2" defer></script>
-<script src="/panel-autopilot-admin.js?v=4" defer></script>
+<script src="/panel-autopilot-admin.js?v=5" defer></script>
 <script src="/panel-readability-v1.js?v=2" defer></script>
 </head>
 <body>
@@ -850,6 +850,7 @@ window.cjAutopilotFonte = function () { return apiFetch('/api/admin/autopilot');
 window.cjAutopilotDecidir = function (id, acao) { return apiFetch('/api/admin/autopilot/decisao/'+encodeURIComponent(id), { method:'POST', json:{ acao } }); };
 window.cjAutopilotLimites = function (dados) { return apiFetch('/api/admin/autopilot/limites', { method:'POST', json:dados }); };
 window.cjAutopilotIndicadores = function () { return apiFetch('/api/admin/autopilot/indicadores?dias=30'); };
+window.cjAutopilotCac = function () { return apiFetch('/api/admin/autopilot/cac'); };
 window.cjAutopilotMarco = function (dia, descricao) { return apiFetch('/api/admin/autopilot/marcos', { method:'POST', json:{ dia, descricao } }); };
 window.cjCoortes = function () { return apiFetch('/api/admin/financeiro/coortes?meses=9'); };
 window.cjModoProprietario = function () { return apiFetch('/api/admin/modo-proprietario'); };
