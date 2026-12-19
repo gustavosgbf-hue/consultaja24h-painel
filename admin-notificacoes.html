@@ -85,7 +85,8 @@ function destinatarios(){return Number(isTecnico()?publico?.push_ativos:publico?
 function atualizarFinalidade(){
  const tecnico=isTecnico();
  el('tech-wrap').style.display=tecnico?'block':'none';
- title.readOnly=false;message.readOnly=false;
+ // Aviso técnico tem texto fixo (o servidor recusa alterações); divulgação é editável e vai só para quem autorizou.
+ title.readOnly=tecnico;message.readOnly=tecnico;
  if(tecnico){
   const modelo=tecnicoModelos[el('modelo-tecnico').value];
   title.value=modelo.titulo;message.value=modelo.mensagem;
