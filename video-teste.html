@@ -64,7 +64,7 @@ function render(){
   if(estado==='recusado')return painel('Combinado','A consulta continua pelo chat. Se o médico chamar de novo, avisamos aqui.',botaoAvisos());
   painel('Aguardando o médico','Se o médico iniciar uma videochamada, você será avisado aqui.',botaoAvisos());
 }
-async function checar(){try{const e=await api('/api/admin/modo-teste/video/'+id+'/estado');const novo=e.status==='chamando'&&e.seq!==seqVisto;estado=e.status;if(novo){seqVisto=e.seq;avisar()}if(estado!=='chamando')pararAviso();render()}catch(e){if(e.status===401)painel('Link inválido','Use o link copiado no Ambiente de Testes do painel.')}}
+async function checar(){try{const e=await api('/api/admin/modo-teste/video/'+id+'/estado');const novo=e.status==='chamando'&&e.seq!==seqVisto;estado=e.status;if(frame){let morto=estado==='encerrado'||estado==='recusado';try{morto=morto||(frame.isDestroyed&&frame.isDestroyed())||['left-meeting','error'].includes(frame.meetingState())}catch(_){morto=true}if(morto){try{frame.destroy()}catch(_){}frame=null}}if(novo){seqVisto=e.seq;avisar()}if(estado!=='chamando')pararAviso();render()}catch(e){if(e.status===401)painel('Link inválido','Use o link copiado no Ambiente de Testes do painel.')}}
 $('sair').onclick=()=>{if(frame)frame.leave()};
 setInterval(checar,2500);checar();
 }
