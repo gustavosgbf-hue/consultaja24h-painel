@@ -59,8 +59,8 @@
         '<div class="modal-title" id="mt-titulo">Ambiente de Testes</div>' +
         '<div class="modal-sub">Pacientes fictícios para demonstrar e testar a plataforma. Ficam fora da fila dos médicos, dos indicadores, das cobranças, das campanhas e das notificações. A Memed abre em homologação (receitas sem validade).</div>' +
         '<div class="mt-linha" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
-          '<span class="mt-aviso" style="margin:0">Protótipo de especialistas: simulação isolada, sem acesso ao backend.</span>' +
-          '<a class="mt-btn pri" id="mt-proto-esp" href="https://claude.ai/artifact/8aDmzHHDZA53GyttGS46z5" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Abrir protótipo de especialistas</a>' +
+          '<span class="mt-aviso" style="margin:0">Especialistas V4: simulação isolada. Teste a consulta clínica com pacientes fictícios abaixo.</span>' +
+          '<button type="button" class="mt-btn pri" id="mt-proto-esp">Abrir especialistas V4</button>' +
         '</div>' +
         '<div class="mt-form mt-grid">' +
           '<div class="modal-field full"><label for="mt-nome">Nome do paciente fictício</label><input class="modal-input" id="mt-nome" maxlength="160" autocomplete="off"></div>' +
@@ -81,6 +81,7 @@
     m.querySelector('#mt-fechar').onclick = fecharModoTeste;
     m.querySelector('#mt-exemplo').onclick = preencherExemplo;
     m.querySelector('#mt-criar').onclick = criar;
+    m.querySelector('#mt-proto-esp').onclick = abrirPrototipoEspecialistas;
     var cpf = m.querySelector('#mt-cpf');
     cpf.addEventListener('input', function () {
       var d = cpf.value.replace(/\D/g, '').slice(0, 11);
@@ -88,6 +89,31 @@
     });
     m.querySelector('#mt-lista').addEventListener('click', aoClicarLista);
     return m;
+  }
+
+  async function abrirPrototipoEspecialistas() {
+    if (!ehAdmin()) return toast('Disponível apenas para a conta administradora.', 'error');
+    var aba = window.open('', '_blank');
+    if (!aba) return toast('Permita abrir uma nova aba para o protótipo.', 'error');
+    try {
+      aba.opener = null;
+      aba.document.title = 'ConsultaJá24h · Especialistas V4';
+      aba.document.body.textContent = 'Carregando protótipo privado…';
+      var d = await api('/especialistas-v4');
+      if (!d || !d.ok || typeof d.html !== 'string') throw new Error('Protótipo indisponível.');
+      if (aba.closed) return;
+      var frame = aba.document.createElement('iframe');
+      frame.title = 'Especialistas V4 — simulação';
+      frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      frame.setAttribute('referrerpolicy', 'no-referrer');
+      frame.style.cssText = 'display:block;width:100%;height:100vh;border:0';
+      frame.srcdoc = d.html;
+      aba.document.body.style.margin = '0';
+      aba.document.body.replaceChildren(frame);
+    } catch (_) {
+      if (!aba.closed) aba.close();
+      toast('Não foi possível abrir o protótipo. Tente novamente.', 'error');
+    }
   }
 
   function preencherExemplo() {
@@ -298,8 +324,10 @@
   function abrirPelaUrl() {
     var q = new URLSearchParams(location.search);
     var id = q.get('cj_teste');
-    if (!id || !/^-\d+$/.test(id)) return;
+    var abrirEspecialistas = q.get('cj_especialistas_teste') === '1';
+    if (!abrirEspecialistas && (!id || !/^-\d+$/.test(id))) return;
     q.delete('cj_teste');
+    q.delete('cj_especialistas_teste');
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
     var tentativas = 0;
     var t = setInterval(function () {
@@ -308,7 +336,7 @@
       if (pronto) {
         clearInterval(t);
         if (!ehAdmin()) { toast('Ambiente de Testes disponível apenas para a conta administradora.', 'error'); return; }
-        setTimeout(function () { atenderTeste(id); }, 600);
+        setTimeout(function () { if (abrirEspecialistas) window.abrirModoTeste(); else atenderTeste(id); }, 600);
       } else if (tentativas > 600) clearInterval(t);
     }, 500);
   }
