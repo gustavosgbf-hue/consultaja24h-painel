@@ -30,8 +30,8 @@ footer{padding:8px 14px calc(env(safe-area-inset-bottom) + 8px);font-size:12px;c
 {
 const API='https://triagem-api.onrender.com';
 const h=new URLSearchParams(location.hash.slice(1));const id=h.get('id')||'';let k=h.get('k')||'';
-if(!k&&/^-\d+$/.test(id)){location.replace('/consulta-teste.html#id='+encodeURIComponent(id))}
 try{if(k)sessionStorage.setItem('cjk'+id,k);else k=sessionStorage.getItem('cjk'+id)||''}catch(_){}
+if(!k&&/^-\d+$/.test(id)){location.replace('/consulta-teste.html#id='+encodeURIComponent(id))}
 if(k)history.replaceState(null,'',location.pathname+'#id='+encodeURIComponent(id));
 document.getElementById('chat').href='https://consultaja24h.com.br/atendimento/?consulta='+encodeURIComponent(id)+'&cj_teste=1#k='+encodeURIComponent(k);
 const $=s=>document.getElementById(s);
