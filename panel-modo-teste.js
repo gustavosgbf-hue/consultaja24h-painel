@@ -58,6 +58,10 @@
       '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt-titulo">' +
         '<div class="modal-title" id="mt-titulo">Ambiente de Testes</div>' +
         '<div class="modal-sub">Pacientes fictícios para demonstrar e testar a plataforma. Ficam fora da fila dos médicos, dos indicadores, das cobranças, das campanhas e das notificações. A Memed abre em homologação (receitas sem validade).</div>' +
+        '<div class="mt-linha" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+          '<span class="mt-aviso" style="margin:0">Protótipo de especialistas: simulação isolada, sem acesso ao backend.</span>' +
+          '<a class="mt-btn pri" id="mt-proto-esp" href="https://claude.ai/artifact/8aDmzHHDZA53GyttGS46z5" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Abrir protótipo de especialistas</a>' +
+        '</div>' +
         '<div class="mt-form mt-grid">' +
           '<div class="modal-field full"><label for="mt-nome">Nome do paciente fictício</label><input class="modal-input" id="mt-nome" maxlength="160" autocomplete="off"></div>' +
           '<div class="modal-field"><label for="mt-cpf">CPF</label><input class="modal-input" id="mt-cpf" inputmode="numeric" maxlength="14" autocomplete="off"></div>' +
