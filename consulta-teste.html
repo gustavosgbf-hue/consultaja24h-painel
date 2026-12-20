@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Consulta especializada · Ambiente de Testes</title>
+<style>
+:root{--bg:#f3f5f3;--ink:#0f1f18;--mut:#617069;--line:rgba(18,48,33,.12);--acc:#1f9a59;--soft:#e8f3ee;--red:#a8322b}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button,input,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;min-height:40px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}button.dan{background:var(--red);border-color:var(--red);color:#fff}
+header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:#0b1410;color:#fff;flex-wrap:wrap}
+header b{font-size:15px}.st{font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(139,221,134,.15);color:#8bdd86}.sp{flex:1}
+#corpo{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);min-height:0}
+.col{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);background:#fff}.tabs button{border:0;background:none}.tabs button.on{background:var(--soft);color:#13764a;font-weight:600}
+.pane{flex:1;min-height:0;overflow:auto;padding:12px;display:none}.pane.on{display:block}
+#msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:82%;padding:8px 11px;border-radius:12px;background:#fff;border:1px solid var(--line);white-space:pre-wrap;word-break:break-word}.m.eu{align-self:flex-end;background:#0f6b50;color:#fff;border-color:#0f6b50}.m a{color:inherit}
+.envio{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line);background:#fff;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.envio input{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;margin:4px 0 10px}
+label{font-size:13px;color:var(--mut)}
+#viewer{position:relative;background:#e9ecea;border-radius:12px;min-height:300px;overflow:auto;touch-action:pan-x pan-y}
+#viewer.full{position:fixed;inset:0;z-index:40;border-radius:0}
+#viewer img,#viewer canvas{display:block;margin:0 auto;transform-origin:top center}
+.vbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.lista button{display:block;width:100%;text-align:left;margin-bottom:6px}
+#pip{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:min(360px,92vw);height:240px;background:#0d1512;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);z-index:2147483000;display:none;flex-direction:column;overflow:hidden;touch-action:none}
+#pip.on{display:flex}#pip.min{height:44px;width:220px}#pip.max{inset:calc(env(safe-area-inset-top) + 56px) 8px 8px 8px;width:auto;height:auto}
+#pipbar{display:flex;align-items:center;gap:6px;padding:6px 8px;color:#cfe0d7;font-size:12px;cursor:grab}#pipbar button{min-height:30px;padding:4px 8px;background:rgba(255,255,255,.1);color:#fff;border:0}
+#pipcall{flex:1;position:relative}#pip.min #pipcall{display:none}
+.aviso{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#0b1410;color:#fff;padding:10px 14px;border-radius:12px;z-index:2147483001;font-size:14px;max-width:92vw;display:none}
+@media (max-width:820px){#corpo{grid-template-columns:1fr}.col.chat{display:none}.col.chat.on{display:flex}.col.ferr{display:none}.col.ferr.on{display:flex}#corpo{grid-template-rows:1fr}}
+</style>
+</head>
+<body>
+<header><b id="nome">Consulta de teste</b><span class="st" id="st">Ambiente de testes</span><span class="sp"></span>
+<button id="btnVideo" class="pri">📹 Vídeo</button><button id="btnFimVideo" class="dan" hidden>Encerrar vídeo</button></header>
+<div id="mobtabs" class="tabs" hidden><button data-m="chat" class="on">Chat</button><button data-m="exames">Exames</button><button data-m="pront">Prontuário</button><button data-m="memed">Memed</button></div>
+<main id="corpo">
+  <section class="col chat on"><div id="msgs"></div><form class="envio" id="fEnvio"><input id="txt" placeholder="Mensagem" autocomplete="off"><button class="pri">Enviar</button></form></section>
+  <section class="col ferr">
+    <div class="tabs" id="dtabs"><button data-t="exames" class="on">Exames</button><button data-t="pront">Prontuário</button><button data-t="memed">Memed</button></div>
+    <div class="pane on" id="p-exames">
+      <div class="vbar"><label>Arquivos do paciente</label><span class="sp"></span><label><input type="file" id="arqLocal" accept="image/*,application/pdf" hidden><span style="text-decoration:underline;cursor:pointer">Abrir arquivo de teste</span></label></div>
+      <div class="lista" id="lista"><div style="color:var(--mut)">Nenhum arquivo enviado nesta consulta.</div></div>
+      <div class="vbar" id="vctl" hidden><button id="zMenos">−</button><span id="zVal">100%</span><button id="zMais">+</button><button id="pAnt">‹</button><span id="pg"></span><button id="pProx">›</button><button id="ampliar">Ampliar</button></div>
+      <div id="viewer"></div>
+    </div>
+    <div class="pane" id="p-pront">
+      <label>Queixa e história</label><textarea data-p="hda"></textarea>
+      <label>Exame / observações na teleconsulta</label><textarea data-p="exame"></textarea>
+      <label>Hipóteses e conduta</label><textarea data-p="conduta"></textarea>
+      <div style="font-size:12px;color:var(--mut)" id="salvo">Salva automaticamente.</div>
+    </div>
+    <div class="pane" id="p-memed">
+      <p>Prescrição na Memed de homologação (sem validade jurídica). O vídeo e o chat continuam ativos.</p>
+      <button class="pri" id="btnMemed">Abrir Memed</button><p id="memedMsg" style="color:var(--mut)"></p>
+    </div>
+  </section>
+</main>
+<div id="pip"><div id="pipbar"><span id="pipst">Vídeo</span><span class="sp"></span><button id="pMin" title="Minimizar">–</button><button id="pMax" title="Ampliar">⤢</button></div><div id="pipcall"></div></div>
+<div class="aviso" id="aviso"></div>
+<script src="https://unpkg.com/@daily-co/daily-js@0.96.0/dist/daily-iframe.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+{
+const API='https://triagem-api.onrender.com';
+const id=new URLSearchParams(location.hash.slice(1)).get('id')||'';
+const $=s=>document.getElementById(s);
+const tok=()=>{try{return localStorage.getItem('token')||''}catch(_){return ''}};
+const H=()=>({Authorization:'Bearer '+tok(),'Content-Type':'application/json'});
+const aviso=(t,ms=3500)=>{const a=$('aviso');a.textContent=t;a.style.display='block';clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.style.display='none',ms)};
+const api=(p,o={})=>fetch(API+p,Object.assign({headers:H()},o)).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'Erro'),{status:r.status,d});return d});
+if(!/^-\d+$/.test(id)){document.body.innerHTML='<p style="padding:20px">Abra pelo Ambiente de Testes do painel.</p>';throw 0}
+
+/* abas: desktop (ferramentas) e mobile (tudo) */
+const mob=matchMedia('(max-width:820px)');
+function aba(t){document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));document.querySelectorAll('#dtabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));}
+function abaMob(m){document.querySelectorAll('#mobtabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));document.querySelector('.col.chat').classList.toggle('on',m==='chat');document.querySelector('.col.ferr').classList.toggle('on',m!=='chat');if(m!=='chat')aba(m)}
+$('dtabs').onclick=e=>{const b=e.target.closest('button');if(b)aba(b.dataset.t)};
+$('mobtabs').onclick=e=>{const b=e.target.closest('button');if(b)abaMob(b.dataset.m)};
+const ajustar=()=>{$('mobtabs').hidden=!mob.matches;if(!mob.matches){document.querySelector('.col.chat').classList.add('on');document.querySelector('.col.ferr').classList.add('on')}else abaMob('chat')};
+mob.addEventListener('change',ajustar);ajustar();
+
+/* chat */
+let ultimo=0,arquivos=[];
+async function chat(){
+  try{const d=await api('/api/chat/'+id);const ms=d.mensagens||[];
+    if(ms.length!==ultimo){ultimo=ms.length;const box=$('msgs');const fim=box.scrollHeight-box.scrollTop-box.clientHeight<60;
+      box.innerHTML='';ms.forEach(m=>{const e=document.createElement('div');e.className='m'+(m.autor==='medico'?' eu':'');e.textContent=m.texto||'';if(m.arquivo_url){const a=document.createElement('a');a.href='#';a.textContent=' 📎 '+(m.arquivo_nome||'arquivo');a.onclick=ev=>{ev.preventDefault();abrirUrl(m.arquivo_url,m.arquivo_tipo,m.arquivo_nome)};e.appendChild(a)}box.appendChild(e)});
+      if(fim)box.scrollTop=box.scrollHeight;
+      arquivos=ms.filter(m=>m.arquivo_url);renderLista();}
+  }catch(e){if(e.status===401)aviso('Entre no painel como administrador nesta mesma janela.')}
+}
+$('fEnvio').onsubmit=async e=>{e.preventDefault();const t=$('txt').value.trim();if(!t)return;$('txt').value='';try{await api('/api/chat/enviar',{method:'POST',body:JSON.stringify({atendimentoId:Number(id),autor:'medico',texto:t})});chat()}catch(err){aviso(err.message)}};
+setInterval(chat,3000);chat();
+
+/* visualizador de exames */
+let zoom=1,pdf=null,pagina=1,img=null;
+function renderLista(){const l=$('lista');if(!arquivos.length)return;l.innerHTML='';arquivos.forEach(m=>{const b=document.createElement('button');b.textContent='📎 '+(m.arquivo_nome||'arquivo');b.onclick=()=>abrirUrl(m.arquivo_url,m.arquivo_tipo,m.arquivo_nome);l.appendChild(b)})}
+async function abrirUrl(url,tipo,nome){aba('exames');if(mob.matches)abaMob('exames');const ehPdf=/pdf/i.test(tipo||'')||/\.pdf($|\?)/i.test(url);ehPdf?abrirPdf({url}):abrirImg(url)}
+function abrirImg(src){pdf=null;$('viewer').innerHTML='';img=new Image();img.src=src;img.style.maxWidth='100%';$('viewer').appendChild(img);zoom=1;aplicarZoom();$('vctl').hidden=false;$('pg').textContent='';$('pAnt').hidden=$('pProx').hidden=true}
+async function abrirPdf(src){try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';pdf=await pdfjsLib.getDocument(src).promise;pagina=1;zoom=1;$('vctl').hidden=false;$('pAnt').hidden=$('pProx').hidden=false;desenhar()}catch(e){aviso('Não foi possível abrir o PDF.')}}
+async function desenhar(){if(!pdf)return;const p=await pdf.getPage(pagina);const base=p.getViewport({scale:1});const larg=Math.max(280,$('viewer').clientWidth-16);const vp=p.getViewport({scale:larg/base.width*zoom*(window.devicePixelRatio||1)});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=(vp.width/(window.devicePixelRatio||1))+'px';await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;$('viewer').innerHTML='';$('viewer').appendChild(c);$('pg').textContent=pagina+'/'+pdf.numPages;$('zVal').textContent=Math.round(zoom*100)+'%'}
+function aplicarZoom(){if(pdf)return desenhar();if(img){img.style.maxWidth=zoom===1?'100%':'none';img.style.width=zoom===1?'':(zoom*100)+'%'}$('zVal').textContent=Math.round(zoom*100)+'%'}
+$('zMais').onclick=()=>{zoom=Math.min(4,zoom+.25);aplicarZoom()};$('zMenos').onclick=()=>{zoom=Math.max(.5,zoom-.25);aplicarZoom()};
+$('pAnt').onclick=()=>{if(pdf&&pagina>1){pagina--;desenhar()}};$('pProx').onclick=()=>{if(pdf&&pagina<pdf.numPages){pagina++;desenhar()}};
+$('ampliar').onclick=()=>{const v=$('viewer');v.classList.toggle('full');$('ampliar').textContent=v.classList.contains('full')?'Fechar':'Ampliar';if(v.classList.contains('full')){v.appendChild($('vctl'))}else{v.parentNode.insertBefore($('vctl'),v)}if(pdf)desenhar()};
+$('arqLocal').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);f.type==='application/pdf'?abrirPdf({url:u}):abrirImg(u)};
+
+/* prontuário com autosave */
+const campos=[...document.querySelectorAll('[data-p]')];const chaveP='cj-pront-teste-'+id;
+try{const s=JSON.parse(localStorage.getItem(chaveP)||'{}');campos.forEach(c=>c.value=s[c.dataset.p]||'')}catch(_){}
+let tP=null;campos.forEach(c=>c.addEventListener('input',()=>{$('salvo').textContent='Salvando…';clearTimeout(tP);tP=setTimeout(salvarP,1200)}));
+async function salvarP(){const o={};campos.forEach(c=>o[c.dataset.p]=c.value);try{localStorage.setItem(chaveP,JSON.stringify(o))}catch(_){}
+  const txt='Queixa e história:\n'+o.hda+'\n\nExame/observações:\n'+o.exame+'\n\nHipóteses e conduta:\n'+o.conduta;
+  try{await api('/api/atendimento/prontuario',{method:'POST',body:JSON.stringify({filaId:Number(id),prontuario:txt})});$('salvo').textContent='Salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}catch(e){$('salvo').textContent='Não salvou: '+e.message}}
+
+/* Memed (homologação) */
+let memedPronta=false;
+$('btnMemed').onclick=async()=>{
+  if(memedPronta&&window.MdHub){MdHub.module.show('plataforma.prescricao');return}
+  $('memedMsg').textContent='Carregando a Memed de homologação…';
+  try{const d=await api('/api/admin/modo-teste/memed/token');const s=document.createElement('script');s.src=d.script;s.dataset.token=d.token;s.dataset.color='#1f9a59';
+    s.onload=()=>{MdSinapsePrescricao.event.add('core:moduleInit',async m=>{if(m.name!=='plataforma.prescricao')return;memedPronta=true;
+      try{await MdHub.command.send('plataforma.prescricao','setPaciente',{idExterno:'teste'+id,nome:$('nome').textContent||'Paciente de teste'})}catch(_){}
+      MdHub.module.show('plataforma.prescricao');$('memedMsg').textContent='Memed aberta. O vídeo continua no miniplayer.'})};
+    s.onerror=()=>$('memedMsg').textContent='Não carregou o script da Memed.';document.body.appendChild(s);
+  }catch(e){$('memedMsg').textContent=e.message}
+};
+
+/* vídeo: convite, miniplayer e reconexão */
+let frame=null,poll=null,emChamada=false;
+const pip=$('pip');
+function abrirPip(){pip.classList.add('on');pip.classList.remove('min')}
+$('pMin').onclick=()=>{pip.classList.toggle('min');pip.classList.remove('max')};
+$('pMax').onclick=()=>{pip.classList.toggle('max');pip.classList.remove('min')};
+(()=>{let sx,sy,ox,oy,arr=false;const bar=$('pipbar');bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||pip.classList.contains('max'))return;arr=true;bar.setPointerCapture(e.pointerId);const r=pip.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top});bar.addEventListener('pointermove',e=>{if(!arr)return;const x=Math.max(0,Math.min(innerWidth-80,ox+e.clientX-sx)),y=Math.max(0,Math.min(innerHeight-44,oy+e.clientY-sy));Object.assign(pip.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})});bar.addEventListener('pointerup',()=>arr=false)})();
+async function entrarNaSala(d){
+  if(!frame){frame=DailyIframe.createFrame($('pipcall'),{showLeaveButton:false,iframeStyle:{position:'absolute',inset:'0',width:'100%',height:'100%',border:'0'}});
+    frame.on('network-connection',e=>{if(e.event==='interrupted'){$('pipst').textContent='Reconectando…'}else if(e.event==='connected'){$('pipst').textContent='Vídeo'}});
+    frame.on('participant-joined',()=>{$('pipst').textContent='Paciente na chamada';aviso('Paciente entrou no vídeo.')});
+    frame.on('participant-left',()=>{$('pipst').textContent='Paciente saiu do vídeo'});
+    frame.on('left-meeting',()=>{if(emChamada){$('pipst').textContent='Desconectado';aviso('Conexão perdida. Toque em 📹 Vídeo para reconectar.',6000);$('btnVideo').hidden=false}});
+    frame.on('error',e=>aviso((e&&e.errorMsg)||'Erro no vídeo'));}
+  abrirPip();await frame.join({url:d.url,token:d.token});emChamada=true;$('btnFimVideo').hidden=false;$('btnVideo').hidden=true;
+}
+$('btnVideo').onclick=async()=>{
+  try{
+    if(emChamada&&frame&&frame.meetingState()!=='joined-meeting'){const d=await api('/api/admin/modo-teste/video/'+id+'/entrar',{method:'POST'});return entrarNaSala(d)}
+    const d=await api('/api/admin/modo-teste/video/'+id+'/convite',{method:'POST'});$('st').textContent='Chamando o paciente…';await entrarNaSala(d);$('pipst').textContent='Aguardando o paciente aceitar';
+    clearInterval(poll);poll=setInterval(async()=>{try{const e=await api('/api/admin/modo-teste/video/'+id+'/estado');
+      if(e.status==='em_chamada'){$('st').textContent='Em vídeo';clearInterval(poll)}
+      if(e.status==='recusado'||e.status==='sem_resposta'){clearInterval(poll);aviso(e.status==='recusado'?'O paciente preferiu continuar pelo chat.':'O paciente não respondeu ao convite.',6000);await fimVideo(true)}}catch(_){}},2500);
+  }catch(e){aviso(e.message)}
+};
+async function fimVideo(silencioso){emChamada=false;clearInterval(poll);try{if(frame){await frame.leave();await frame.destroy()}}catch(_){}frame=null;pip.classList.remove('on','max');
+  try{await api('/api/admin/modo-teste/video/'+id+'/encerrar-video',{method:'POST'})}catch(_){}
+  $('btnFimVideo').hidden=true;$('btnVideo').hidden=false;$('st').textContent='Consulta em andamento';if(!silencioso)aviso('Vídeo encerrado. A consulta continua pelo chat.');chat()}
+$('btnFimVideo').onclick=()=>fimVideo(false);
+addEventListener('beforeunload',e=>{if(emChamada){e.preventDefault();e.returnValue=''}});
+
+/* nome do paciente fictício */
+api('/api/admin/modo-teste/atendimentos').then(d=>{const a=(d.atendimentos||[]).find(x=>String(x.id)===id);if(a){$('nome').textContent=a.nome;$('st').textContent=a.status==='assumido'?'Consulta em andamento':'Ambiente de testes'}}).catch(()=>{});
+}
+</script>
+</body>
+</html>

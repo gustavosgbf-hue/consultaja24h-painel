@@ -140,7 +140,7 @@
           '<button type="button" class="mt-btn" data-acao="aba-medico">Abrir como médico (nova aba)</button>' +
           '<button type="button" class="mt-btn" data-acao="aba-paciente">Abrir como paciente (nova aba)</button>' +
           '<button type="button" class="mt-btn" data-acao="copiar">Copiar link do paciente</button>' +
-          '<button type="button" class="mt-btn" data-acao="video-med">Vídeo Daily como médico</button>' +
+          '<button type="button" class="mt-btn" data-acao="video-med">Consulta com vídeo (médico)</button>' +
           '<button type="button" class="mt-btn" data-acao="video-pac">Copiar link de vídeo do paciente</button>' +
           '<button type="button" class="mt-btn" data-acao="reiniciar">Reiniciar</button>' +
           '<button type="button" class="mt-btn perigo" data-acao="excluir">Excluir</button>' +
@@ -174,7 +174,7 @@
     var a = porId(id);
     if (!a) return;
     var acao = btn.getAttribute('data-acao');
-    if (acao === 'video-med') { window.open('/video-teste.html#id=' + encodeURIComponent(a.id), '_blank', 'noopener'); return; }
+    if (acao === 'video-med') { window.open('/consulta-teste.html#id=' + encodeURIComponent(a.id), '_blank', 'noopener'); return; }
     if (acao === 'video-pac') {
       var k = String(a.link_paciente || '').split('#k=')[1] || '';
       var lv = location.origin + '/video-teste.html#id=' + encodeURIComponent(a.id) + '&k=' + k;
