@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Vídeo · Ambiente de Testes · ConsultaJá24h</title>
+<style>
+:root{--bg:#f3f5f3;--ink:#0f1f18;--mut:#617069;--line:rgba(18,48,33,.12);--acc:#1f9a59;--soft:#e8f3ee}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,-apple-system,sans-serif;background:#0b1410;color:#fff;display:flex;flex-direction:column;height:100dvh}
+header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:#0b1410}
+.brand{font-weight:800;letter-spacing:-.04em;font-size:17px}.brand b{color:#8bdd86}
+.pill{font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(139,221,134,.14);color:#8bdd86}
+.sp{flex:1}
+button{font:inherit;border:0;border-radius:10px;padding:8px 12px;cursor:pointer;background:rgba(255,255,255,.1);color:#fff}
+button.danger{background:#a8322b}
+#call{flex:1;position:relative;background:#0d1512}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#b9cdc3;font-size:15px;line-height:1.5}
+#msg b{color:#fff;display:block;font-size:18px;margin-bottom:6px}
+footer{padding:8px 14px calc(env(safe-area-inset-bottom) + 8px);font-size:11.5px;color:#7f948a;background:#0b1410}
+</style>
+</head>
+<body>
+<header><div class="brand">Consulta<b>Já</b>24h</div><span class="pill" id="papel">Ambiente de testes</span><span class="sp"></span><button id="sair" hidden>Sair</button><button id="encerrar" class="danger" hidden>Encerrar sala</button></header>
+<main id="call"><div id="msg"><div><b>Preparando a sala</b>Conferindo acesso ao atendimento fictício…</div></div></main>
+<footer>Sala privada e temporária, só para este atendimento fictício. Sem gravação. Nada aqui afeta pacientes reais.</footer>
+<script src="https://unpkg.com/@daily-co/daily-js@0.96.0/dist/daily-iframe.js"></script>
+<script>
+{
+  const API = 'https://triagem-api.onrender.com';
+  const h = new URLSearchParams(location.hash.slice(1));
+  const id = h.get('id') || '';
+  const chave = h.get('k') || '';
+  const msg = (t, s) => { const m = document.getElementById('msg'); m.hidden = false; m.innerHTML = '<div><b></b><span></span></div>'; m.querySelector('b').textContent = t; m.querySelector('span').textContent = s || ''; };
+  // A chave sai da barra de endereço assim que é lida.
+  if (chave) history.replaceState(null, '', location.pathname + '#id=' + encodeURIComponent(id));
+  let frame = null;
+
+  async function entrar() {
+    if (!/^-\d+$/.test(id)) return msg('Link inválido', 'Abra o vídeo pelo Ambiente de Testes do painel.');
+    const headers = { 'Content-Type': 'application/json' };
+    if (chave) headers['X-Teste-Chave'] = chave;
+    else { let t = ''; try { t = localStorage.getItem('token') || ''; } catch (_) {} if (t) headers.Authorization = 'Bearer ' + t; }
+    let d;
+    try {
+      const r = await fetch(API + '/api/admin/modo-teste/video/' + encodeURIComponent(id) + '/entrar', { method: 'POST', headers, body: '{}' });
+      d = await r.json();
+      if (!r.ok || !d.ok) return msg('Não foi possível entrar', (d && d.error) || 'Tente de novo em instantes.');
+    } catch (_) { return msg('Sem conexão com o servidor', 'Verifique a internet e tente de novo.'); }
+    document.getElementById('papel').textContent = d.papel === 'medico' ? 'Médico · teste' : 'Paciente · teste';
+    if (d.papel === 'medico') document.getElementById('encerrar').hidden = false;
+    document.getElementById('sair').hidden = false;
+    document.getElementById('msg').hidden = true;
+    const opts = { showLeaveButton: false, showFullscreenButton: true, iframeStyle: { position: 'absolute', inset: '0', width: '100%', height: '100%', border: '0' } };
+    try { frame = DailyIframe.createFrame(document.getElementById('call'), Object.assign({ lang: 'pt-BR' }, opts)); }
+    catch (_) { frame = DailyIframe.createFrame(document.getElementById('call'), opts); }
+    frame.on('left-meeting', () => { try { frame.destroy(); } catch (_) {} frame = null; msg('Você saiu da chamada', 'Pode fechar esta aba ou recarregar para voltar.'); document.getElementById('sair').hidden = true; });
+    frame.on('error', (e) => msg('Erro na chamada', (e && e.errorMsg) || ''));
+    await frame.join({ url: d.url, token: d.token });
+  }
+  document.getElementById('sair').onclick = () => { if (frame) frame.leave(); };
+  document.getElementById('encerrar').onclick = async () => {
+    if (frame) { try { await frame.leave(); } catch (_) {} }
+    let t = ''; try { t = localStorage.getItem('token') || ''; } catch (_) {}
+    try { await fetch(API + '/api/admin/modo-teste/video/' + encodeURIComponent(id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }); } catch (_) {}
+    msg('Sala encerrada', 'A sala foi excluída na Daily. Um novo acesso cria outra sala.');
+    document.getElementById('encerrar').hidden = true;
+  };
+  entrar();
+}
+</script>
+</body>
+</html>
