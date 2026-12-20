@@ -141,21 +141,24 @@ $('pMin').onclick=()=>{pip.classList.toggle('min');pip.classList.remove('max')};
 $('pMax').onclick=()=>{pip.classList.toggle('max');pip.classList.remove('min')};
 (()=>{let sx,sy,ox,oy,arr=false;const bar=$('pipbar');bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||pip.classList.contains('max'))return;arr=true;bar.setPointerCapture(e.pointerId);const r=pip.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top});bar.addEventListener('pointermove',e=>{if(!arr)return;const x=Math.max(0,Math.min(innerWidth-80,ox+e.clientX-sx)),y=Math.max(0,Math.min(innerHeight-44,oy+e.clientY-sy));Object.assign(pip.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})});bar.addEventListener('pointerup',()=>arr=false)})();
 async function entrarNaSala(d){
-  if(!frame){frame=DailyIframe.createFrame($('pipcall'),{showLeaveButton:false,iframeStyle:{position:'absolute',inset:'0',width:'100%',height:'100%',border:'0'}});
+  if(!frame){frame=DailyIframe.createFrame($('pipcall'),{lang:'pt-BR',showLeaveButton:false,iframeStyle:{position:'absolute',inset:'0',width:'100%',height:'100%',border:'0'}});
     frame.on('network-connection',e=>{if(e.event==='interrupted'){$('pipst').textContent='Reconectando…'}else if(e.event==='connected'){$('pipst').textContent='Vídeo'}});
     frame.on('participant-joined',()=>{$('pipst').textContent='Paciente na chamada';aviso('Paciente entrou no vídeo.')});
     frame.on('participant-left',()=>{$('pipst').textContent='Paciente saiu do vídeo'});
     frame.on('left-meeting',()=>{if(emChamada){$('pipst').textContent='Desconectado';aviso('Conexão perdida. Toque em 📹 Vídeo para reconectar.',6000);$('btnVideo').hidden=false}});
     frame.on('error',e=>aviso((e&&e.errorMsg)||'Erro no vídeo'));}
-  abrirPip();await frame.join({url:d.url,token:d.token});emChamada=true;$('btnFimVideo').hidden=false;$('btnVideo').hidden=true;
+  abrirPip();emChamada=true;$('btnFimVideo').hidden=false;$('btnVideo').hidden=true;
+  // Não bloqueia: o navegador pode ficar aguardando a permissão de câmera e microfone.
+  frame.join({url:d.url,token:d.token}).catch(e=>aviso('Não foi possível entrar no vídeo: '+((e&&e.errorMsg)||'verifique câmera e microfone')));
 }
 $('btnVideo').onclick=async()=>{
   try{
     if(emChamada&&frame&&frame.meetingState()!=='joined-meeting'){const d=await api('/api/admin/modo-teste/video/'+id+'/entrar',{method:'POST'});return entrarNaSala(d)}
-    const d=await api('/api/admin/modo-teste/video/'+id+'/convite',{method:'POST'});$('st').textContent='Chamando o paciente…';await entrarNaSala(d);$('pipst').textContent='Aguardando o paciente aceitar';
+    const d=await api('/api/admin/modo-teste/video/'+id+'/convite',{method:'POST'});$('st').textContent='Chamando o paciente…';
     clearInterval(poll);poll=setInterval(async()=>{try{const e=await api('/api/admin/modo-teste/video/'+id+'/estado');
       if(e.status==='em_chamada'){$('st').textContent='Em vídeo';clearInterval(poll)}
       if(e.status==='recusado'||e.status==='sem_resposta'){clearInterval(poll);aviso(e.status==='recusado'?'O paciente preferiu continuar pelo chat.':'O paciente não respondeu ao convite.',6000);await fimVideo(true)}}catch(_){}},2500);
+    await entrarNaSala(d);$('pipst').textContent='Aguardando o paciente aceitar';
   }catch(e){aviso(e.message)}
 };
 async function fimVideo(silencioso){emChamada=false;clearInterval(poll);try{if(frame){await frame.leave();await frame.destroy()}}catch(_){}frame=null;pip.classList.remove('on','max');
