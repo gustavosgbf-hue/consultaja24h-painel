@@ -37,7 +37,7 @@ document.getElementById('chat').href='https://consultaja24h.com.br/atendimento/?
 const $=s=>document.getElementById(s);
 const api=(p,o={})=>fetch(API+p,Object.assign({headers:{'X-Teste-Chave':k,'Content-Type':'application/json'}},o)).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'Erro'),{status:r.status});return d});
 let frame=null,seqVisto=0,estado='inativo',titulo=document.title,pisca=null;
-function painel(t,s,botoes){$('painel').style.display='grid';$('tit').textContent=t;$('sub').textContent=s;const a=$('acoes');a.innerHTML='';(botoes||[]).forEach(([txt,cls,fn])=>{const b=document.createElement('button');b.textContent=txt;b.className=cls;b.onclick=fn;a.appendChild(b)})}
+function painel(t,s,botoes){$('painel').style.display='grid';$('sair').hidden=true;$('tit').textContent=t;$('sub').textContent=s;const a=$('acoes');a.innerHTML='';(botoes||[]).forEach(([txt,cls,fn])=>{const b=document.createElement('button');b.textContent=txt;b.className=cls;b.onclick=fn;a.appendChild(b)})}
 function avisar(){ // aviso também com a aba em segundo plano
   try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(_){}
   clearInterval(pisca);let on=false;pisca=setInterval(()=>{document.title=(on=!on)?'📹 Médico chamando':titulo},900);
@@ -47,7 +47,7 @@ function pararAviso(){clearInterval(pisca);document.title=titulo}
 function botaoAvisos(){if(!('Notification'in window)||Notification.permission!=='default')return[];return[['Ativar avisos neste aparelho','',async()=>{try{await Notification.requestPermission()}catch(_){}render()}]]}
 async function entrar(d){
   painel('Entrando…','Permita câmera e microfone quando o navegador pedir.');
-  if(!frame){frame=DailyIframe.createFrame($('call'),{showLeaveButton:false,iframeStyle:{position:'absolute',inset:'0',width:'100%',height:'100%',border:'0'}});
+  if(!frame){frame=DailyIframe.createFrame($('call'),{lang:'pt-BR',showLeaveButton:false,iframeStyle:{position:'absolute',inset:'0',width:'100%',height:'100%',border:'0'}});
     frame.on('joined-meeting',()=>{$('painel').style.display='none';$('sair').hidden=false});
     frame.on('left-meeting',()=>{$('sair').hidden=true;try{frame.destroy()}catch(_){}frame=null;checar()});
     frame.on('network-connection',e=>{if(e.event==='interrupted')painel('Conexão instável','Tentando reconectar…')});
