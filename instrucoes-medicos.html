@@ -10,11 +10,12 @@
 :root{--bg:#07100f;--card:#0c1714;--card2:#101f1a;--text:#f5f7f6;--muted:#9aa8a2;--green:#16c783;--lime:#78f25f;--line:rgba(255,255,255,.09);--warn:#f6c453;--shadow:0 20px 60px rgba(0,0,0,.25)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 20% 0%,rgba(22,199,131,.12),transparent 32%),var(--bg);color:var(--text);font-family:'Outfit',system-ui,-apple-system,sans-serif;line-height:1.58;padding:22px 14px 46px}.wrap{max-width:760px;margin:auto}.top{padding:22px 4px 18px}.brand{font-size:18px;font-weight:700;letter-spacing:-.02em}.brand .ja{color:var(--green)}.brand .h{color:#83928c;font-weight:500}.eyebrow{margin-top:34px;color:var(--green);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.12em}.hero h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:8px 0 12px;letter-spacing:-.035em}.hero p{margin:0;color:var(--muted);font-size:16px;max-width:620px}.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0}.quick a{display:block;text-decoration:none;color:var(--text);background:rgba(255,255,255,.035);border:1px solid var(--line);padding:12px;border-radius:14px;font-size:13px;text-align:center}.quick a:hover{border-color:rgba(22,199,131,.45);background:rgba(22,199,131,.06)}.section{background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.018));border:1px solid var(--line);border-radius:20px;padding:22px;margin:16px 0;box-shadow:var(--shadow)}.section h2{font-size:19px;margin:0 0 14px;letter-spacing:-.01em}.section h3{font-size:15px;margin:18px 0 8px}.section p{color:#cad2cf;margin:8px 0;font-size:14px}.step{display:grid;grid-template-columns:34px 1fr;gap:13px;padding:12px 0;border-top:1px solid var(--line)}.step:first-of-type{border-top:0;padding-top:0}.n{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,var(--green),var(--lime));color:#062018;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}.step strong{display:block;font-size:14px;margin-bottom:3px}.step span{display:block;color:var(--muted);font-size:13px}.callout{border-radius:14px;padding:14px 15px;margin-top:14px;background:rgba(22,199,131,.07);border:1px solid rgba(22,199,131,.2);font-size:13px;color:#d8f7e9}.warn{background:rgba(246,196,83,.07);border-color:rgba(246,196,83,.22);color:#ffe7a8}.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:rgba(255,255,255,.035);padding:6px 10px;border-radius:999px;font-size:12px;color:#cbd4d0;margin:4px 5px 4px 0}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;font-size:13px;padding:10px 13px;border-radius:12px;background:var(--green);color:#042018}.btn.secondary{background:transparent;color:#d9e3df;border:1px solid var(--line)}ul{padding-left:18px;margin:8px 0}li{color:#c9d1ce;font-size:14px;margin:7px 0}.mini{font-size:12px!important;color:#899892!important}.footer{text-align:center;color:#71817a;font-size:12px;padding:28px 8px 0}.good{color:var(--lime)}@media(max-width:620px){body{padding:14px 10px 34px}.section{padding:18px;border-radius:16px}.quick{grid-template-columns:1fr}.hero h1{font-size:34px}.actions .btn{width:100%}}
 </style>
+<link rel="stylesheet" href="./medico-pages-theme.css"/>
 </head>
-<body>
+<body class="guide-page">
 <div class="wrap">
   <div class="top">
-    <div class="brand">Consulta<span class="ja">Já</span><span class="h">24h</span></div>
+    <header class="site-header"><a href="/" class="brand">Consulta<span class="ja">Já</span><span class="h">24h</span></a><nav class="header-actions"><a class="header-link" href="/medico-cadastro">Credenciamento</a><button type="button" class="theme-toggle" data-theme-toggle aria-label="Alternar tema"><span data-theme-icon aria-hidden="true">☾</span></button></nav></header>
     <div class="eyebrow">Guia rápido do médico</div>
     <div class="hero">
       <h1>Do cadastro ao encerramento da consulta.</h1>
@@ -100,5 +101,6 @@
 
   <div class="footer">ConsultaJá24h · Guia operacional para médicos</div>
 </div>
+<script src="./medico-pages-theme.js"></script>
 </body>
 </html>
