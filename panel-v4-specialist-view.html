@@ -611,6 +611,14 @@ body{min-height:100vh}
         <div class="perfil-save-row">
           <button class="btn-perfil-save" id="btn-perfil-save" onclick="salvarPerfil()">Salvar perfil</button>
         </div>
+        <div class="perfil-divider"></div>
+        <div class="perfil-field full" style="margin:12px 0 4px">
+          <label style="display:flex;align-items:center;gap:12px;cursor:pointer;font-size:.88rem;line-height:1.5">
+            <input id="v4-aceitar-upgrade" type="checkbox" style="accent-color:#16c783;width:18px;height:18px" onchange="salvarPreferenciaUpgrade(this.checked)" />
+            <span><strong>Aceitar migração de chat para vídeo</strong><small style="display:block;color:var(--muted)">O paciente solicita e você decide. A chamada só libera após confirmação do complemento. Disponível após homologação.</small></span>
+          </label>
+          <span id="v4-upgrade-preferencia-status" style="color:var(--muted);font-size:.76rem"></span>
+        </div>
       </div>
 
       <!-- CALENDÁRIO INTERATIVO -->
@@ -1142,6 +1150,22 @@ function adminSlotFromDateTime(dateVal,timeVal){
   const diff=Math.round((alvo-hoje)/86400000);
   const dia=diff===0?'Hoje':diff===1?'Amanhã':adminWeekdayLabel(dateVal);
   return {dia,hora,iso};
+}
+
+async function carregarPreferenciaUpgrade(){
+  const chk=document.getElementById('v4-aceitar-upgrade');if(!chk||!getToken())return;
+  try{const d=await apiFetch('/api/especialista/v4/preferencias');if(d.ok)chk.checked=d.aceita_upgrade===true;}
+  catch(e){}
+}
+async function salvarPreferenciaUpgrade(aceitar){
+  const chk=document.getElementById('v4-aceitar-upgrade'),status=document.getElementById('v4-upgrade-preferencia-status');
+  if(chk)chk.disabled=true;
+  try{
+    const d=await apiFetch('/api/especialista/v4/preferencias',{method:'PATCH',json:{aceita_upgrade:aceitar}});
+    if(!d.ok)throw Error(d.error||'Falha ao salvar');
+    if(status)status.textContent=aceitar?'Disponível para avaliar pedidos de migração.':'Migração desativada por você.';
+  }catch(e){if(chk)chk.checked=!aceitar;if(status)status.textContent='Não foi possível salvar.';}
+  finally{if(chk)chk.disabled=false;}
 }
 
 /* ═══ PERFIL DO ESPECIALISTA ═══════════════════════════════ */
@@ -1771,6 +1795,7 @@ function entrarApp(){
   if(getToken()&&especialista){
     carregarConsultas();
     carregarPerfil();
+    carregarPreferenciaUpgrade();
   }else{
     renderAgendaVazia('Entre como especialista para ver a agenda.');
     disponibilidadeSlots=[];
