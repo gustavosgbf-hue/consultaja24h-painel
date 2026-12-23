@@ -705,6 +705,13 @@ body{min-height:100vh}
             </div>
           </div>
           <div class="det-actions" id="det-actions"></div>
+          <section id="v4-upgrade-approval" hidden aria-label="Migração para videochamada" style="margin-top:14px;padding:13px;border:1px solid rgba(22,199,131,.26);border-radius:12px;background:rgba(22,199,131,.06)">
+            <div style="font-size:.86rem;font-weight:600">Paciente solicita videochamada</div>
+            <div id="v4-upgrade-approval-detail" style="color:var(--muted);font-size:.8rem;margin:5px 0 10px"></div>
+            <button type="button" class="btn-perfil-save" onclick="responderUpgradeMedico(true)">Aceitar migração</button>
+            <button type="button" class="btn-cancelar" onclick="responderUpgradeMedico(false)">Recusar</button>
+          </section>
+          <div id="v4-upgrade-state" aria-live="polite" style="font-size:.78rem;color:var(--muted);margin-top:8px"></div>
         </div>
 
         <div class="sec-box">
@@ -1600,8 +1607,9 @@ async function abrirConsulta(id){
     if(!data.ok){mostrarToast('Não foi possível carregar a consulta.','error');return;}
     consultaAtual=data.consulta;
     renderAgenda();renderDetalhe();
-    // Inicia chat polling
+    // Inicia chat e consulta a migração no mesmo ID, sem nova consulta.
     iniciarChatEspecialista();
+    atualizarUpgradeMedico();
   }catch(e){mostrarToast('Erro ao carregar consulta.','error');}
 }
 
@@ -1628,6 +1636,38 @@ function renderDetalhe(){
   document.getElementById('btn-copiar').style.display='none';
   document.getElementById('autosave-status').className='autosave-status';
   registrarAutosave();switchTab('consulta');
+  atualizarUpgradeMedico();
+}
+
+// Médico só recebe pedidos de upgrade quando paciente e backend autorizarem.
+async function atualizarUpgradeMedico(){
+  const c=consultaAtual;
+  const panel=document.getElementById('v4-upgrade-approval');
+  const state=document.getElementById('v4-upgrade-state');
+  if(!panel||!state||!c)return;
+  try{
+    const d=await apiFetch(`/api/especialista/v4/consulta/${c.id}/upgrade/medico`);
+    if(!d?.ok){panel.hidden=true;state.textContent='';return;}
+    panel.hidden=d.status!=='solicitado';
+    if(d.status==='solicitado'){
+      document.getElementById('v4-upgrade-approval-detail').textContent='Diferença de '+(Number(d.diferenca_centavos||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+'. A chamada só será liberada após pagamento confirmado.';
+      state.textContent='Solicitação aguardando sua decisão.';
+    }else if(d.status==='aceito')state.textContent='Migração aceita. Aguardando o pagamento complementar.';
+    else if(d.status==='pago'){
+      state.textContent='Pagamento confirmado. Videochamada + chat liberados.';
+      if(c.modalidade!=='video'){c.modalidade='video';renderAgenda();renderMeetSection(c);document.getElementById('d-modalidade').textContent='Videochamada + chat';document.getElementById('det-modalidade-tag').textContent='Vídeo + chat';}
+    }else if(d.status==='recusado')state.textContent='Migração recusada; consulta permanece por chat.';
+    else state.textContent='';
+  }catch(_){panel.hidden=true;state.textContent='';}
+}
+async function responderUpgradeMedico(aceitar){
+  if(!consultaAtual)return;
+  try{
+    const d=await apiFetch(`/api/especialista/v4/consulta/${consultaAtual.id}/upgrade/responder`,{method:'POST',json:{aceitar}});
+    if(!d.ok)throw Error(d.error||'Não foi possível responder');
+    mostrarToast(aceitar?'Migração aceita. Aguardando pagamento.':'Migração recusada.','success');
+    await atualizarUpgradeMedico();
+  }catch(e){mostrarToast(e.message||'Erro ao responder.','error');}
 }
 
 function renderDetActions(c){
@@ -1641,6 +1681,9 @@ function renderDetActions(c){
   if(andamento)html+=`<button class="btn-encerrar" onclick="abrirModalEncerrar()">✓ Encerrar consulta</button>`;
   wrap.innerHTML=html;
 }
+
+// Snapshot-safe status refresh, without creating a new consultation.
+setInterval(()=>{if(consultaAtual && getToken())atualizarUpgradeMedico();},12000);
 
 function renderMeetSection(c){
   const sec=document.getElementById('meet-section');sec.style.display=c.modalidade==='video'?'':'none';if(c.modalidade!=='video')return;
