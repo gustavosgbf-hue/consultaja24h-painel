@@ -5,6 +5,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Painel do Especialista · ConsultaJá</title>
+<script>if(new URLSearchParams(location.search).get('legacy')!=='1')location.replace('/');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -1164,9 +1165,9 @@ async function carregarPerfil(){
     const inpBio=document.getElementById('perfil-inp-bio');
     if(inpBio)inpBio.value=esp.bio||'';
     const inpValor=document.getElementById('perfil-inp-valor');
-    if(inpValor)inpValor.value=esp.valor_consulta||'';
+    if(inpValor){inpValor.value=esp.valor_consulta||'';inpValor.disabled=true;inpValor.title='Preço definido administrativamente';}
     const inpRqe=document.getElementById('perfil-inp-rqe');
-    if(inpRqe)inpRqe.value=esp.rqe||'';
+    if(inpRqe){inpRqe.value=esp.rqe||'';inpRqe.disabled=true;inpRqe.title='RQE validado pela administração';}
     // Disponibilidade
     disponibilidadeSlots=normalizarDisponibilidade(esp.disponibilidade);
     renderCalendario();
@@ -1181,13 +1182,13 @@ async function salvarPerfil(){
   const rqe=(document.getElementById('perfil-inp-rqe')?.value||'').trim();
   btn.disabled=true;btn.textContent='Salvando…';
   try{
-    const data=await apiFetch('/api/especialista/perfil',{method:'PATCH',json:{nome_exibicao,bio,valor_consulta:valor_consulta?parseFloat(valor_consulta):null,rqe:rqe||null}});
+    const data=await apiFetch('/api/especialista/perfil',{method:'PATCH',json:{nome_exibicao,bio}});
     if(data.ok===false)throw new Error(data.error||'Erro ao salvar.');
     // Atualiza exibição
     const nomeEl=document.getElementById('perfil-nome-display');if(nomeEl)nomeEl.textContent=nome_exibicao||'-';
     const navNome=document.getElementById('nav-nome');if(navNome&&nome_exibicao)navNome.textContent=nome_exibicao;
     if(especialista){especialista.nome_exibicao=nome_exibicao;especialista.bio=bio;especialista.rqe=rqe;localStorage.setItem('especialista',JSON.stringify(especialista));}
-    mostrarToast('Perfil salvo com sucesso!','success');
+    mostrarToast('Atualização salva. A publicação depende de revisão administrativa.','success');
   }catch(e){mostrarToast(e.message||'Erro ao salvar perfil.','error');}
   finally{btn.disabled=false;btn.textContent='Salvar perfil';}
 }

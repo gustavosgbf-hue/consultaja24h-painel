@@ -31,6 +31,15 @@
 <script src="/panel-financeiro-admin.js?v=2" defer></script>
 <script src="/panel-autopilot-admin.js?v=5" defer></script>
 <script src="/panel-readability-v1.js?v=2" defer></script>
+<style>
+#cj-v4-mode-switch{display:flex;gap:3px;align-items:center;padding:3px;border-radius:11px;border:1px solid rgba(115,188,144,.18);background:rgba(16,38,29,.65)}
+#cj-v4-mode-switch[hidden],#cj-v4-specialist[hidden],#app-body[hidden]{display:none!important}
+#cj-v4-mode-switch button{font:500 .77rem 'Outfit',sans-serif;background:transparent;color:rgba(226,244,233,.64);border:0;border-radius:8px;padding:9px 12px;cursor:pointer;white-space:nowrap}
+#cj-v4-mode-switch button[aria-pressed="true"]{background:rgba(28,183,121,.18);color:#c2f5d7;box-shadow:inset 0 0 0 1px rgba(36,199,129,.22)}
+#cj-v4-specialist{width:100%;height:calc(100dvh - 70px);min-height:580px;overflow:hidden;background:#081511}
+#cj-v4-specialist-frame{width:100%;height:100%;display:block;border:0;background:#081511}
+@media(max-width:650px){#cj-v4-mode-switch button{font-size:.69rem;padding:8px 7px}#cj-v4-specialist{height:calc(100dvh - 65px)}}
+</style>
 </head>
 <body>
 <div class="bg-mesh" aria-hidden="true"></div>
@@ -67,6 +76,10 @@
 <div id="screen-app">
   <nav class="nav">
     <a href="#" class="nav-brand cj-brand" aria-label="ConsultaJá24h · Painel médico"><span class="live-dot" id="nav-dot" hidden></span><span class="cj-wordmark">Consulta<span class="cj-wm-ja">Já</span>24h</span><span class="cj-brand-sep" aria-hidden="true"></span><span class="cj-brand-ctx">Painel médico</span></a>
+    <div id="cj-v4-mode-switch" role="group" aria-label="Tipo de atendimento" hidden>
+      <button type="button" id="cj-v4-mode-general" onclick="cjV4AtivarModo('generalista')">Clínico geral</button>
+      <button type="button" id="cj-v4-mode-specialist" onclick="cjV4AtivarModo('especialista')">Especialista</button>
+    </div>
     <div class="nav-spacer"></div>
     <span class="cj-theme-slot" id="cj-theme-slot-nav"></span>
     <div class="cj-notify-wrap" id="cj-notify-wrap">
@@ -115,6 +128,9 @@
       <span id="nav-fila-badge">0</span>
     </button>
   </nav>
+  <section id="cj-v4-specialist" hidden aria-label="Atendimentos especializados">
+    <iframe id="cj-v4-specialist-frame" title="Agenda, perfil e consultas especializadas" loading="lazy"></iframe>
+  </section>
   <div class="app-body" id="app-body">
     <aside class="sidebar" id="sidebar">
 
@@ -876,7 +892,7 @@ const btn = document.getElementById('btn-recovery');
 const msg = document.getElementById('recovery-msg');
 msg.style.display='none'; btn.disabled=true; btn.textContent='Enviando...';
 try {
-await fetch(`${API}/api/medico/esqueci-senha`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email}) });
+await fetch(`${API}/api/medico/painel-unificado/recuperar`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email}) });
 msg.textContent='Se o e-mail existir na plataforma, enviamos as instruções de acesso.';
 msg.className='recovery-msg ok'; msg.style.display='block';
 btn.textContent='Enviado';
@@ -899,8 +915,11 @@ const btn = document.getElementById('btn-trocar-senha');
 const errEl = document.getElementById('trocar-err');
 errEl.style.display='none'; btn.disabled=true; btn.textContent='Salvando...';
 try {
-const res = await fetch(`${API}/api/medico/trocar-senha`, {
-method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken()},
+const somenteEspecialista=!cjV4Permissoes().generalista;
+const endpoint= somenteEspecialista ? '/api/especialista/trocar-senha' : '/api/medico/trocar-senha';
+const tokenTroca= somenteEspecialista ? localStorage.getItem('esp_token') : getToken();
+const res = await fetch(`${API}${endpoint}`, {
+method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenTroca},
 body: JSON.stringify({senhaAtual, novaSenha, confirmarSenha})
 });
 const data = await safeJson(res);
@@ -924,7 +943,7 @@ if (!email || !senha) {
 err.style.display = 'none'; btn.disabled = true; btn.textContent = 'Entrando...';
 try {
   console.log('[LOGIN] Enviando para API:', API + '/api/medico/login');
-  const res = await fetch(`${API}/api/medico/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email,senha}) });
+  const res = await fetch(`${API}/api/medico/painel-unificado/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email,senha}) });
   console.log('[LOGIN] Resposta HTTP:', res.status);
   const data = await safeJson(res);
   console.log('[LOGIN] Dados recebidos:', data?.ok, 'medico:', data?.medico?.nome);
@@ -934,20 +953,25 @@ try {
     err.style.display='block';
     return;
   }
-  if (!data.token) {
+  if (!data.token && !data.especialista_token) {
     console.error('[LOGIN] Token ausente na resposta!');
     err.textContent = 'Erro interno: token não recebido.';
     err.style.display='block';
     return;
   }
-  medico = data.medico;
-  localStorage.setItem('medico', JSON.stringify(medico));
-  localStorage.setItem('token', data.token);
-  console.log('[LOGIN] Token salvo. Entrando no painel...');
-  const adminPwd = document.getElementById('inp-admin-pwd').value;
-  if (adminPwd) sessionStorage.setItem('adminPwd', adminPwd);
-  entrarApp();
-  console.log('[LOGIN] Painel carregado com sucesso.');
+  // A autenticação é única; cada modalidade conserva token próprio validado pela API.
+  cjV4DefinirSessao(data);
+  if(data.modalidades.generalista){
+    medico=data.medico;
+    const adminPwd=document.getElementById('inp-admin-pwd').value;
+    if(adminPwd)sessionStorage.setItem('adminPwd',adminPwd);
+    entrarApp();
+    cjV4AtivarModo(data.modalidades.especialista && localStorage.getItem('cj_v4_ultimo_modo')==='especialista'?'especialista':'generalista');
+  }else{
+    medico=null;
+    cjV4AtivarModo('especialista');
+  }
+  console.log('[LOGIN] Painel único carregado.');
   if (data.precisa_trocar_senha) {
     setTimeout(()=>{ document.getElementById('trocar-overlay').classList.add('open'); }, 300);
   }
@@ -1272,7 +1296,7 @@ slots.forEach((_, i) => pararPollingSlot(i));
 slots.length = 0; slots.push(null, null); slotAtivo = 0;
 sincronizarVisibilidadeSlots();
 clearInterval(agendInterval); agendInterval=null;
-localStorage.removeItem('token'); localStorage.removeItem('medico'); medico=null; autosaveBound=false;
+cjV4LimparSessao(); localStorage.removeItem('token'); localStorage.removeItem('medico'); medico=null; autosaveBound=false;
 sessionStorage.removeItem('adminPwd');
 document.getElementById('screen-app').style.display='none';
 document.getElementById('screen-login').style.display='flex';
@@ -4191,6 +4215,80 @@ function abrirEdicaoPacienteMobile() {
     }catch(e){}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){skeleton();openTarget()});else{skeleton();openTarget()}
+})();
+</script>
+
+<script>
+/* V4 · single medical entrypoint. The server, never localStorage, grants authorizations. */
+function cjV4Permissoes(){
+  try{return JSON.parse(localStorage.getItem('cj_v4_modalidades')||'null')||{generalista:!!localStorage.getItem('token'),especialista:false};}
+  catch(_){return {generalista:!!localStorage.getItem('token'),especialista:false};}
+}
+function cjV4DefinirSessao(d){
+  const modoAnterior=localStorage.getItem('cj_v4_ultimo_modo');
+  cjV4LimparSessao();
+  if(modoAnterior)localStorage.setItem('cj_v4_ultimo_modo',modoAnterior);
+  localStorage.setItem('cj_v4_modalidades',JSON.stringify(d.modalidades));
+  if(d.modalidades.generalista && d.token && d.medico){localStorage.setItem('token',d.token);localStorage.setItem('medico',JSON.stringify(d.medico));}
+  if(d.modalidades.especialista && d.especialista_token && d.especialista){localStorage.setItem('esp_token',d.especialista_token);localStorage.setItem('especialista',JSON.stringify(d.especialista));}
+}
+function cjV4LimparSessao(){
+  for(const k of ['cj_v4_modalidades','cj_v4_ultimo_modo','esp_token','especialista'])localStorage.removeItem(k);
+  const frame=document.getElementById('cj-v4-specialist-frame');if(frame)frame.removeAttribute('src');
+}
+function cjV4AtualizarSeletor(modo){
+  const p=cjV4Permissoes(),el=document.getElementById('cj-v4-mode-switch');
+  if(!el)return;
+  el.hidden=!(p.generalista||p.especialista);
+  for(const [id,permitido,selecionado] of [
+    ['cj-v4-mode-general',p.generalista,modo==='generalista'],
+    ['cj-v4-mode-specialist',p.especialista,modo==='especialista']]){
+    const btn=document.getElementById(id);btn.hidden=!permitido;btn.setAttribute('aria-pressed',String(selecionado));
+  }
+}
+function cjV4AtivarModo(modo){
+  const p=cjV4Permissoes();
+  if(!p[modo])return false;
+  const spec=document.getElementById('cj-v4-specialist');
+  const frame=document.getElementById('cj-v4-specialist-frame');
+  const geral=document.getElementById('app-body');
+  if(!spec||!frame||!geral)return false;
+  if(modo==='especialista'){
+    // Não troca de modo no meio de uma consulta clínica ativa.
+    if(!spec.hidden)return true;
+    if(typeof slots!=='undefined' && slots.some(Boolean)){
+      if(typeof mostrarToast==='function')mostrarToast('Encerre ou finalize a consulta atual antes de mudar de modo.','error');
+      return false;
+    }
+    if(typeof pararPollingFila==='function')pararPollingFila();
+    if(typeof agendInterval!=='undefined' && agendInterval){clearInterval(agendInterval);agendInterval=null;}
+    document.getElementById('screen-login').style.display='none';
+    document.getElementById('screen-app').style.display='block';
+    document.body.classList.add('app-autenticado','cj-v4-specialist-active');
+    geral.hidden=true;geral.style.display='none';spec.hidden=false;
+    if(!frame.getAttribute('src'))frame.src='/panel-v4-specialist-view.html?v=1';
+    let esp={};try{esp=JSON.parse(localStorage.getItem('especialista')||'{}');}catch(_){}
+    document.getElementById('nav-nome').textContent=esp.nome||'Especialista';
+    localStorage.setItem('cj_v4_ultimo_modo','especialista');
+  }else{
+    if(!localStorage.getItem('token'))return false;
+    const wasSpecialist=!spec.hidden;
+    spec.hidden=true;frame.removeAttribute('src');geral.hidden=false;geral.style.removeProperty('display');
+    document.body.classList.remove('cj-v4-specialist-active');
+    if(wasSpecialist){try{medico=JSON.parse(localStorage.getItem('medico')||'null');}catch(_){medico=null;}
+      if(medico)entrarApp();}
+    localStorage.setItem('cj_v4_ultimo_modo','generalista');
+  }
+  cjV4AtualizarSeletor(modo);
+  return true;
+}
+// Specialist-only physicians can resume their single-panel session without a generalist token.
+(function cjV4Restaurar(){
+  const p=cjV4Permissoes(),modo=localStorage.getItem('cj_v4_ultimo_modo');
+  if(p.especialista && localStorage.getItem('esp_token')){
+    if(!p.generalista || modo==='especialista')cjV4AtivarModo('especialista');
+    else cjV4AtualizarSeletor('generalista');
+  }else if(p.generalista)cjV4AtualizarSeletor('generalista');
 })();
 </script>
 
