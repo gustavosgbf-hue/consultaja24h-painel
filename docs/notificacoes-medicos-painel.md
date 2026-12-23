@@ -44,3 +44,21 @@ node tests/generalist-notification-preferences.cjs
 ```
 
 O teste serve o próprio index.html, abre uma conta fictícia, bloqueia conexões externas, simula autenticação e API, verifica dispositivos de 1440, 390 e 320 px, consentimento, verificação OTP, preferências independentes, falhas de carregamento/salvamento e logout durante requisição. Nenhum documento ou consulta real é criado.
+
+### Homologação integrada local (23/12/2026)
+
+O teste `tests/generalist-notification-backend-integration.cjs` usa o módulo real `medico-notificacoes.js` do PR 39 da API (commit d0143521), rotas Express reais montadas com autenticação-fake limitada à fixture, e um PostgreSQL separado e vazio acessível somente em loopback. O navegador acessa o painel real; o proxy de teste redireciona apenas as chamadas de API a esse Express local. O WhatsApp usa um provedor simulado, sem rede externa. 11 requisições reais à API: gate desligado, opt-out de e-mail enquanto WhatsApp indisponível, OTP inválido/válido, consentimento distinto, persistência dos canais independentes, opt-out durante indisponibilidade, logout sem apagar escolhas. Todos passaram. Nenhum dado de pacientes, credencial ou chamada real utilizado.
+
+Para reproduzir, inicie uma instância PostgreSQL exclusivamente de homologação, crie um banco vazio cujo nome comece com `cj24_notif_integration_`, e use `CJ24_BACKEND_DIR` para o checkout do PR 39; a suíte recusa banco não-local ou já populado:
+
+```sh
+CJ24_BACKEND_DIR=/caminho/triagem-api \
+CJ24_TEST_PG_URL=postgresql://127.0.0.1:55472/cj24_notif_integration_fixture \
+node tests/generalist-notification-backend-integration.cjs
+```
+
+A validação não substitui a homologação da autenticação real e dos templates do provedor antes do lançamento.
+
+### Preview Cloudflare
+
+A verificação automática do PR 19 em 23/12 falhou com `Missing entry-point to Worker script or to assets directory`: o comando de preview configurado no projeto é `npx wrangler versions upload`, sem entrada/configuração Wrangler ou caminho de assets. PRs anteriores de V4 (17/18) também falharam no mesmo check de preview. Não é erro de sintaxe JavaScript nem regressão demonstrada pelo patch. O domínio de produção continua retornando a versão anterior `panel-notify-v1.js?v=1`, e o SHA-256 da resposta corresponde ao arquivo do main 394bb85. Nenhuma configuração Cloudflare, build ou implantação de produção foi alterada. Corrigir o pipeline de previews separadamente antes de usar esse check como critério de publicação.
