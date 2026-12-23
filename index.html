@@ -3065,7 +3065,7 @@ const container=document.getElementById('admin-medicos-lista');
 if (!adminData.length) { container.innerHTML='<div class="fila-vazia" style="padding:12px"><p>Nenhum médico pendente</p></div>'; return; }
 container.innerHTML=adminData.map(m=>{
 const dt=m.created_at?new Date(m.created_at).toLocaleString('pt-BR',{timeZone:'America/Fortaleza',day:'2-digit',month:'2-digit',year:'numeric'}):'-';
-return `<div class="medico-card"><div class="medico-card-nome">${escHtml(m.nome||'-')}${m.nome_exibicao&&m.nome_exibicao!==m.nome?` <span style="color:var(--muted);font-weight:400;font-size:.85em">(${escHtml(m.nome_exibicao)})</span>`:''}</div><div class="medico-card-meta">CRM ${escHtml(m.crm||'-')}/${escHtml(m.uf||'-')}${m.especialidade?' · '+escHtml(m.especialidade):''}<br>${escHtml(m.email||'-')} · ${cjIco('phone')} ${escHtml(m.telefone||'-')}${m.cnpj?`<br>${cjIco('building')} CNPJ: ${escHtml(m.cnpj)}`:''}${m.tem_assinatura_digital?`<br>${cjIco('pen')} Assinatura digital${m.provedor_assinatura?' · '+escHtml(m.provedor_assinatura):''}`:''  }${m.tem_memed?`<br>${cjIco('pill')} Memed${m.memed_email?' · '+escHtml(m.memed_email):''}`:''}<br>Cadastro: ${escHtml(dt)}</div><div class="medico-card-btns"><button class="btn-aprovar" onclick="aprovarMedico(${m.id}, this)">${cjIco('check')}Aprovar</button><button class="btn-aprovar cj-btn-alt" onclick="moverMedicoParaEspecialista(${m.id}, this)">${cjIco('external')}Especialista</button><button class="btn-rejeitar" onclick="rejeitarMedico(${m.id}, this)">${cjIco('x')}Rejeitar</button></div></div>`;
+return `<div class="medico-card"><div class="medico-card-nome">${escHtml(m.nome||'-')}${m.nome_exibicao&&m.nome_exibicao!==m.nome?` <span style="color:var(--muted);font-weight:400;font-size:.85em">(${escHtml(m.nome_exibicao)})</span>`:''}</div><div class="medico-card-meta">CRM ${escHtml(m.crm||'-')}/${escHtml(m.uf||'-')}${m.especialidade?' · '+escHtml(m.especialidade):''}<br>${escHtml(m.email||'-')} · ${cjIco('phone')} ${escHtml(m.telefone||'-')}${m.cnpj?`<br>${cjIco('building')} CNPJ: ${escHtml(m.cnpj)}`:''}${m.tem_assinatura_digital?`<br>${cjIco('pen')} Assinatura digital${m.provedor_assinatura?' · '+escHtml(m.provedor_assinatura):''}`:''  }${m.tem_memed?`<br>${cjIco('pill')} Memed${m.memed_email?' · '+escHtml(m.memed_email):''}`:''}<br>Cadastro: ${escHtml(dt)}</div><div class="medico-card-btns"><button class="btn-aprovar" onclick="aprovarMedico(${m.id}, this)">${cjIco('check')}Aprovar</button><button class="btn-aprovar cj-btn-alt" onclick="vincularMedicoEspecialistaV4(${m.id}, this)">${cjIco('external')}Especialista V4</button><button class="btn-rejeitar" onclick="rejeitarMedico(${m.id}, this)">${cjIco('x')}Rejeitar</button></div></div>`;
 }).join('');
 }
 async function aprovarMedico(id, btn) {
@@ -3086,27 +3086,27 @@ else { mostrarToast(d.error||'Erro ao rejeitar','error'); btn.disabled=false; bt
 } catch(e) { mostrarToast('Erro de conexão','error'); btn.disabled=false; btn.innerHTML=cjIco('x')+'Rejeitar'; }
 }
 
-async function moverMedicoParaEspecialista(id, btn) {
-const med=adminData.find(m=>Number(m.id)===Number(id));
-const sugestao=(med?.especialidade||'').trim().toLowerCase()||'psiquiatria';
-const especialidade=prompt('Vincular a qual especialidade? Exemplos: pediatria, geriatria, psiquiatria, endocrinologia ou dermatologia', sugestao);
-if(!especialidade)return;
-const valorPadrao=especialidade.toLowerCase().includes('psiqu')?'350':especialidade.toLowerCase().includes('dermat')?'220':'250';
-const valor=prompt('Valor da consulta em R$', valorPadrao);
-if(valor===null)return;
-if(!confirm('Vincular este cadastro ao painel de especialistas?'))return;
-const manterNoPlantao=confirm('Manter também no plantão de R$ 49,90?\n\nOK = atende nos dois fluxos\nCancelar = somente especialistas');
-btn.disabled=true;btn.textContent='Vinculando...';
+async function vincularMedicoEspecialistaV4(id, btn) {
+if(!isAdminAtual())return;
+const med=adminData.find(m=>Number(m.id)===Number(id));if(!med)return;
+btn.disabled=true;btn.textContent='Verificando...';
 try{
-const d=await apiFetch(`/api/admin/medico/${id}/mover-especialista`,{method:'PATCH',_admin:true,json:{especialidade:especialidade.trim().toLowerCase(),valor_consulta:Number(String(valor).replace(',','.'))||null,manter_medico_ativo:manterNoPlantao}});
-if(d.ok){
-adminData=adminData.filter(m=>Number(m.id)!==Number(id));
-renderMedicosPendentes();
-document.getElementById('admin-pendente-count').textContent=adminData.length;
-if(!adminData.length)document.getElementById('admin-tab-btn').style.display='none';
-mostrarToast(manterNoPlantao?'Vinculado aos especialistas e mantido no plantão.':'Vinculado somente aos especialistas.','success');
-}else{mostrarToast(d.error||'Erro ao mover','error');btn.disabled=false;btn.innerHTML=cjIco('external')+'Especialista';}
-}catch(e){mostrarToast('Erro de conexão','error');btn.disabled=false;btn.innerHTML=cjIco('external')+'Especialista';}
+const gate=await apiFetch('/api/admin/especialistas/v4-onboarding',{_admin:true});
+if(!gate.ok||gate.liberado!==true){mostrarToast('Vinculação V4 ainda não liberada. Nenhuma alteração realizada.','info');return;}
+const especialidade=prompt('Especialidade confirmada no CFM/CRM:',String(med.especialidade||'').trim());
+if(!especialidade?.trim())return;
+const crm=prompt('CRM confirmado no CFM/CRM:',String(med.crm||'').trim());if(!crm?.trim())return;
+const uf=prompt('UF do CRM confirmado:',String(med.uf||'').trim().toUpperCase());if(!uf?.trim())return;
+const rqe=prompt('RQE que você conferiu no cadastro oficial do CFM/CRM (somente números):', '');if(!rqe?.trim())return;
+if(!/^\d+$/.test(crm.trim())||!/^\d+$/.test(rqe.trim())||!(/^[A-Z]{2}$/).test(uf.trim().toUpperCase())){mostrarToast('Informe CRM e RQE apenas com números e UF com duas letras.','error');return;}
+if(!confirm('Confirmo que conferi a identidade, CRM, UF e RQE na fonte oficial. Vincular somente ao V4, sem plantão geral, agenda pública ou cobrança agora?'))return;
+btn.textContent='Vinculando...';
+const d=await apiFetch(`/api/admin/medico/${id}/v4-vincular-especialista`,{method:'PATCH',_admin:true,json:{especialidade:especialidade.trim().toLowerCase(),crm:crm.trim(),uf:uf.trim().toUpperCase(),rqe:rqe.trim(),confirmado_cfm:true}});
+if(!d.ok){mostrarToast('Não foi possível vincular ao V4.','error');return;}
+await carregarMedicosPendentes();
+mostrarToast('Cadastro vinculado ao V4; plantão e publicação não alterados.','success');
+}catch(e){mostrarToast('Não foi possível vincular ao V4.','error');}
+finally{btn.disabled=false;btn.textContent='Especialista V4';}
 }
 
 // - PATCH APLICADO: usa d.atendimento direto, sem buscarFila() + find() --
