@@ -21,3 +21,25 @@ Publicar ANTES a branch `feat/medico-webpush-preferencias` do repositório `tria
 
 ## Homologação pendente
 Testes com aparelhos reais, Android Chrome e iPhone via Tela de Início, permissões concedidas/negadas, tela bloqueada, app fechado, múltiplos médicos e múltiplos dispositivos. O teste automatizado da interface não comprova o recebimento de push em segundo plano.
+
+## Avisos de nova consulta para generalistas (draft)
+
+O sininho mantém a opção **Navegador** (mensagens de pacientes, inscrição Web Push por dispositivo). A seção **Novas consultas** tem E-mail e WhatsApp, preferências da conta que podem ser ativadas/desativadas independentemente. A fila normal permanece disponível mesmo sem os canais externos. A interface não assume consulta, não envia queixa/nome de paciente, e não faz envio automático por WhatsApp.
+
+- GET/PATCH `/api/medico/notificacoes/preferencias` autenticado por JWT. GET e PATCH retornam `{ok,email,whatsapp,whatsapp_disponivel,whatsapp_verificado,whatsapp_verificacao_disponivel,telefone_mascarado?}`.
+- PATCH envia `{email,whatsapp}`; quando WhatsApp vai de false para true, acrescenta `whatsapp_consentimento:true` após gesto explícito do médico.
+- WhatsApp desabilitado para opt-in se o canal não estiver disponível ou o número não estiver verificado. Permite opt-out de uma preferência antiga mesmo se a disponibilidade ou verificação mudou. Não altera o comportamento do e-mail ou Web Push quando o WhatsApp falha.
+- Quando o servidor habilita a verificação, o médico pode solicitar o código para o número cadastrado (`POST /api/medico/notificacoes/whatsapp/verificar`, `{consentimento:true}`) e confirmar o código (`POST /api/medico/notificacoes/whatsapp/confirmar`, `{codigo}`). Confirmar a posse do número não ativa a preferência; o opt-in continua sendo escolha separada.
+- Em falha de API, não presume novos estados nem confirma salvamento. Permite recarregar para obter as preferências confirmadas. Logout limpa somente a cópia local das preferências da conta e invalida requisições pendentes; preserva a preferência persistida.
+- Não publicar sem homologar com a API correspondente e um template WhatsApp adequado aprovado no provedor. Nenhum número real ou mensagem externa foi usado no teste.
+
+### Teste local (Chrome headless, API simulada)
+
+Com Playwright disponível, execute:
+
+```sh
+node tests/generalist-notification-preferences.cjs
+# opcional: PLAYWRIGHT_MODULE=/caminho/node_modules/playwright CHROME_BIN=/caminho/chrome node tests/generalist-notification-preferences.cjs
+```
+
+O teste serve o próprio index.html, abre uma conta fictícia, bloqueia conexões externas, simula autenticação e API, verifica dispositivos de 1440, 390 e 320 px, consentimento, verificação OTP, preferências independentes, falhas de carregamento/salvamento e logout durante requisição. Nenhum documento ou consulta real é criado.

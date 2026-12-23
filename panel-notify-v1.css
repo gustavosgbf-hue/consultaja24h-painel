@@ -82,3 +82,21 @@ html[data-theme] .cj-notify-status.is-success{color:var(--cj-accent-ink)}
  html[data-theme] .cj-notify-option .cj-notify-switch,
  html[data-theme] .cj-notify-option .cj-notify-switch::before{transition:none!important}
 }
+
+/* Novas consultas: preferências de conta independentes da inscrição do navegador. */
+html[data-theme] .cj-notify-pop{max-height:min(580px,calc(100dvh - var(--cj-nav-h, 60px) - 20px));overflow-y:auto;overscroll-behavior:contain}
+html[data-theme] .cj-notify-group-title{font-size:12px;line-height:1.4;color:var(--cj-text-2);font-weight:800;padding:8px 3px 0}
+html[data-theme] .cj-notify-channels .cj-notify-option{min-height:54px;padding:7px 3px}
+html[data-theme] .cj-notify-channels .cj-notify-privacy{padding:3px 3px 0;margin:3px 0}
+html[data-theme] .cj-notify-panel-note{border-top:1px solid var(--cj-border);margin-top:9px!important;padding-top:9px!important}
+html[data-theme] .cj-notify-retry{display:inline-flex;border:1px solid var(--cj-border-2);background:var(--cj-surface-2);color:var(--cj-text);border-radius:9px;min-height:34px;align-items:center;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;margin:7px 0 3px}
+html[data-theme] .cj-notify-retry[hidden]{display:none!important}
+html[data-theme] .cj-notify-retry:focus-visible{outline:2px solid var(--cj-accent);outline-offset:3px}
+
+html[data-theme] .cj-notify-verify{padding:1px 3px 6px}
+html[data-theme] .cj-notify-verify[hidden],html[data-theme] .cj-notify-verify [hidden]{display:none!important}
+html[data-theme] .cj-notify-verify label{display:block;font-size:12px;font-weight:650;margin:8px 0 5px}
+html[data-theme] .cj-notify-code-row{display:flex;align-items:center;gap:8px}
+html[data-theme] .cj-notify-code-row input{min-width:0;flex:1;box-sizing:border-box;border:1px solid var(--cj-border-2);border-radius:9px;background:var(--cj-surface);color:var(--cj-text);height:36px;font-size:16px;letter-spacing:.14em;padding:5px 9px}
+html[data-theme] .cj-notify-code-row .cj-notify-retry{margin:0}
+html[data-theme] .cj-notify-retry:disabled{opacity:.55;cursor:default}

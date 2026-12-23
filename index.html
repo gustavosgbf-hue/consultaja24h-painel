@@ -19,14 +19,14 @@
 <link rel="stylesheet" href="/panel-v6.css?v=4">
 <link rel="stylesheet" href="/panel-ui-v16.css?v=1">
 <link rel="stylesheet" href="/panel-motion-v17.css?v=1">
-<link rel="stylesheet" href="/panel-notify-v1.css?v=1">
+<link rel="stylesheet" href="/panel-notify-v1.css?v=2">
 <link rel="stylesheet" href="/panel-memed-floating.css?v=1">
 <link rel="stylesheet" href="/panel-readability-v1.css?v=3">
 <link rel="stylesheet" href="/panel-financeiro-admin.css?v=2">
 <script src="/panel-theme.js?v=3"></script>
 <script src="/panel-v6.js?v=3" defer></script>
 <script src="/panel-ui-v16.js?v=2" defer></script>
-<script src="/panel-notify-v1.js?v=1" defer></script>
+<script src="/panel-notify-v1.js?v=2" defer></script>
 <script src="/panel-repasses-admin.js?v=1" defer></script>
 <link rel="stylesheet" href="/panel-solicitacoes-especialistas.css?v=1">
 <script src="/panel-solicitacoes-especialistas.js?v=1" defer></script>
@@ -80,17 +80,46 @@
       </button>
       <section id="cj-notify-pop" class="cj-notify-pop" role="dialog" aria-label="Preferências de notificações" hidden>
         <div class="cj-notify-head">
-          <div><strong>Notificações</strong><p>Alertas de mensagens dos pacientes.</p></div>
+          <div><strong>Notificações</strong><p>Escolha como receber os avisos.</p></div>
           <button type="button" id="cj-notify-close" class="cj-notify-close" aria-label="Fechar notificações">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
         <label class="cj-notify-option cj-notify-master" for="cj-notify-enabled">
-          <span><strong>Ativar notificações</strong><small>Receba mensagens mesmo com o painel fechado.</small></span>
-          <input type="checkbox" id="cj-notify-enabled" role="switch" aria-label="Ativar notificações">
+          <span><strong>Navegador</strong><small>Avisos de mensagens dos pacientes neste dispositivo.</small></span>
+          <input type="checkbox" id="cj-notify-enabled" role="switch" aria-label="Notificações do navegador">
           <span class="cj-notify-switch" aria-hidden="true"></span>
         </label>
         <p class="cj-notify-status" id="cj-notify-status" role="status" aria-live="polite">Notificações desativadas.</p>
+        <div class="cj-notify-divider" aria-hidden="true"></div>
+        <div id="cj-notify-channels" class="cj-notify-channels">
+          <div class="cj-notify-group-title">Novas consultas</div>
+          <label class="cj-notify-option" for="cj-notify-email">
+            <span><strong>E-mail</strong><small>Receba um aviso no e-mail cadastrado.</small></span>
+            <input type="checkbox" id="cj-notify-email" role="switch" aria-label="Avisos de novas consultas por e-mail" disabled>
+            <span class="cj-notify-switch" aria-hidden="true"></span>
+          </label>
+          <label class="cj-notify-option" for="cj-notify-whatsapp">
+            <span><strong>WhatsApp</strong><small id="cj-notify-whatsapp-hint">Verificando disponibilidade…</small></span>
+            <input type="checkbox" id="cj-notify-whatsapp" role="switch" aria-label="Avisos de novas consultas por WhatsApp" aria-describedby="cj-notify-whatsapp-hint cj-notify-consent-text" disabled>
+            <span class="cj-notify-switch" aria-hidden="true"></span>
+          </label>
+          <div id="cj-notify-verify-wrap" class="cj-notify-verify" hidden>
+            <p class="cj-notify-privacy">Enviaremos um código ao WhatsApp do seu cadastro, somente se você solicitar.</p>
+            <button type="button" id="cj-notify-verify-send" class="cj-notify-retry">Verificar número</button>
+            <div id="cj-notify-verify-code-wrap" hidden>
+              <label for="cj-notify-verify-code">Código de verificação</label>
+              <div class="cj-notify-code-row">
+                <input id="cj-notify-verify-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000">
+                <button type="button" id="cj-notify-verify-confirm" class="cj-notify-retry">Confirmar</button>
+              </div>
+            </div>
+          </div>
+          <p class="cj-notify-privacy" id="cj-notify-consent-text">Ao ativar o WhatsApp, autorizo o envio de avisos ao meu número verificado. Posso desativar quando quiser. Os avisos não mostram dados de pacientes.</p>
+          <p class="cj-notify-status" id="cj-notify-channels-status" role="status" aria-live="polite"></p>
+          <button type="button" id="cj-notify-channels-retry" class="cj-notify-retry" hidden>Tentar novamente</button>
+          <p class="cj-notify-privacy cj-notify-panel-note">Os canais funcionam de forma independente. A fila continua disponível no painel, mesmo sem avisos externos.</p>
+        </div>
       </section>
     </div>
     <!-- Menu compacto de status do médico. #btn-plantao, #plantao-txt, #nav-nome e .nav-logout
@@ -846,6 +875,16 @@ return safeJson(res);
 // Enquanto a rota não existir, o 404 vira {} em safeJson e o modal mostra "indisponível".
 window.cjMedicoPushApi = function (path, body) { return apiFetch(path, { method: 'POST', json: body || {} }); };
 window.cjMedicoPushPublicKey = function () { return apiFetch('/api/web-push/public-key'); };
+window.cjMedicoNotificationChannelsApi = function (preferences) {
+  return apiFetch('/api/medico/notificacoes/preferencias', preferences
+    ? { method: 'PATCH', json: preferences, cache: 'no-store' }
+    : { cache: 'no-store' });
+};
+window.cjMedicoNotificationVerificationApi = function (action, data) {
+  if (!['verificar', 'confirmar'].includes(action)) return Promise.reject(new Error('Ação inválida'));
+  return apiFetch('/api/medico/notificacoes/whatsapp/' + action,
+    { method: 'POST', json: data, cache: 'no-store' });
+};
 window.cjGanhosFonte = function () { return apiFetch('/api/medico/ganhos'); };
 // Financeiro administrativo. A autorização de verdade é sempre verificada no servidor.
 window.cjAutopilotFonte = function () { return apiFetch('/api/admin/autopilot'); };
