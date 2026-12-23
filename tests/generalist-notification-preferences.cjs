@@ -16,7 +16,16 @@ let browser;
 const wait = async (p, fn) => p.waitForFunction(fn);
 async function scenario(viewport, origin, {provider=true, verified=true, rollout=true}={}) {
   const ctx = await browser.newContext({viewport, serviceWorkers:'block', ...(viewport.width<768 ? {isMobile:true, hasTouch:true} : {})});
-  const page=await ctx.newPage(), calls=[];
+  const page=await ctx.newPage(), calls=[], pushCalls=[];
+  if(viewport.width===1440){
+    await page.addInitScript(()=>{
+      const sub={endpoint:'https://push.example.invalid/test',toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'fixture',auth:'fixture'}}},unsubscribe(){return Promise.resolve(true)}};
+      const reg={pushManager:{getSubscription(){return Promise.resolve(sub)}}};
+      Object.defineProperty(window,'Notification',{configurable:true,value:{permission:'default',requestPermission(){this.permission='granted';return Promise.resolve('granted')}}});
+      Object.defineProperty(window,'PushManager',{configurable:true,value:function(){}});
+      Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:{register(){return Promise.resolve(reg)},ready:Promise.resolve(reg),getRegistration(){return Promise.resolve(reg)},addEventListener(){}}});
+    });
+  }
   let saved={ok:true,preferencias_disponiveis:rollout,email:true,whatsapp:false,whatsapp_disponivel:provider,whatsapp_verificado:verified,whatsapp_verificacao_disponivel:provider,telefone_mascarado:'(98) *****-1234'};
   let failGet=false, failPatch=false, delayGet=false, failCode=false;
   let pending=null;
@@ -28,6 +37,10 @@ async function scenario(viewport, origin, {provider=true, verified=true, rollout
     const respond=(status,data) => route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(data)});
     if(req.method()==='OPTIONS')return respond(200,{});
     if(url.pathname==='/api/medico/login') return respond(200,{ok:true,token:'fixture-token',medico:{id:9999,nome:'Médico Teste',email:'fixture@example.invalid'}});
+    if(url.pathname==='/api/web-push/medico/preferencias'){
+      pushCalls.push(req.postDataJSON());
+      return respond(200,{ok:true,ativo:!!req.postDataJSON().mensagens,mensagens:!!req.postDataJSON().mensagens});
+    }
     if(url.pathname==='/api/medico/notificacoes/preferencias'){
       calls.push({method:req.method(), auth:req.headers().authorization, data:req.postDataJSON?.() || null});
       if(req.headers().authorization!=='Bearer fixture-token')return respond(401,{ok:false});
@@ -89,6 +102,25 @@ async function scenario(viewport, origin, {provider=true, verified=true, rollout
   assert(bounds.x>=-1&&bounds.x+bounds.width<=viewport.width+1, 'Popover overflow x '+JSON.stringify(bounds));
   assert(bounds.y+bounds.height<=viewport.height+1,'Popover overflow y '+JSON.stringify(bounds));
   console.log('AUTH + layout',viewport.width,viewport.height,JSON.stringify(bounds));
+  if(process.env.CJ24_SCREENSHOTS && viewport.width===390 && !verified) {
+    await page.waitForTimeout(3300);
+    await page.screenshot({path:path.join(process.env.CJ24_SCREENSHOTS,'generalist-notification-mobile.png')});
+  }
+  if(viewport.width===1440) {
+    const push=page.locator('#cj-notify-enabled');
+    assert.equal(await push.isChecked(),false);
+    const beforeCount=calls.length;
+    await push.click();
+    await wait(page,()=>document.querySelector('#cj-notify-enabled').checked && !document.querySelector('#cj-notify-enabled').disabled);
+    assert.equal(pushCalls.at(-1).mensagens,true);
+    await push.click();
+    await wait(page,()=>!document.querySelector('#cj-notify-enabled').checked && !document.querySelector('#cj-notify-enabled').disabled);
+    assert.equal(pushCalls.at(-1).mensagens,false);
+    assert.equal(calls.length,beforeCount,'device Web Push never touches account preference route');
+    assert.equal(await email.isChecked(),true);
+    assert.equal(await wa.isChecked(),false);
+    console.log('Existing browser Web Push toggles independently of account preferences');
+  }
   await email.click();
   await wait(page,()=>document.querySelector('#cj-notify-channels-status').textContent==='Preferências salvas.');
   assert.equal(await email.isChecked(),false);
