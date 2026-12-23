@@ -14,10 +14,10 @@ const server = http.createServer((req,res) => {
 });
 let browser;
 const wait = async (p, fn) => p.waitForFunction(fn);
-async function scenario(viewport, origin, {provider=true, verified=true, auth=true}={}) {
+async function scenario(viewport, origin, {provider=true, verified=true, rollout=true}={}) {
   const ctx = await browser.newContext({viewport, serviceWorkers:'block', ...(viewport.width<768 ? {isMobile:true, hasTouch:true} : {})});
   const page=await ctx.newPage(), calls=[];
-  let saved={ok:true,email:true,whatsapp:false,whatsapp_disponivel:provider,whatsapp_verificado:verified,whatsapp_verificacao_disponivel:provider,telefone_mascarado:'(98) *****-1234'};
+  let saved={ok:true,preferencias_disponiveis:rollout,email:true,whatsapp:false,whatsapp_disponivel:provider,whatsapp_verificado:verified,whatsapp_verificacao_disponivel:provider,telefone_mascarado:'(98) *****-1234'};
   let failGet=false, failPatch=false, delayGet=false, failCode=false;
   let pending=null;
   await page.route('**/*', async route => {
@@ -67,6 +67,18 @@ async function scenario(viewport, origin, {provider=true, verified=true, auth=tr
   await page.locator('#btn-login').click();
   await bell.waitFor({state:'visible'});
   await bell.click();
+  if(!rollout){
+    await wait(page,()=>document.querySelector('#cj-notify-channels-status').textContent.includes('ainda indisponíveis'));
+    assert.equal(await email.isChecked(),true);
+    assert.equal(await email.isDisabled(),true);
+    assert.equal(await wa.isDisabled(),true);
+    assert.equal(await verifySend.isVisible(),false);
+    assert.equal(calls.length,1);
+    assert.equal(calls[0].method,'GET');
+    console.log('Rollout gate off, switches disabled without changing existing browser push');
+    await ctx.close();
+    return;
+  }
   await wait(page,()=>!document.querySelector('#cj-notify-email').disabled);
   assert.equal(await email.isChecked(),true);
   assert.equal(await wa.isChecked(),false);
@@ -172,6 +184,7 @@ async function scenario(viewport, origin, {provider=true, verified=true, auth=tr
     await scenario({width:1440,height:900},origin);
     await scenario({width:390,height:650},origin,{provider:true,verified:false});
     await scenario({width:320,height:568},origin,{provider:false,verified:false});
+    await scenario({width:390,height:650},origin,{provider:true,verified:false,rollout:false});
     console.log('ALL PASSED; network mocked, no real external requests sent.');
   } finally {if(browser)await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

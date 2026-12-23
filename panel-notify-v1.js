@@ -23,7 +23,8 @@
   }
   function channelsReady(data) {
     return !!(data?.ok && typeof data.email === 'boolean' && typeof data.whatsapp === 'boolean'
-      && typeof data.whatsapp_disponivel === 'boolean' && typeof data.whatsapp_verificado === 'boolean');
+      && typeof data.whatsapp_disponivel === 'boolean' && typeof data.whatsapp_verificado === 'boolean'
+      && typeof data.preferencias_disponiveis === 'boolean');
   }
   function channelsApply() {
     if (!channelsUi) return;
@@ -31,12 +32,12 @@
     const value = channels.value;
     email.checked = !!value?.email;
     whatsapp.checked = !!value?.whatsapp;
-    email.disabled = channels.busy || !value;
+    email.disabled = channels.busy || !value?.preferencias_disponiveis;
     // Even if the provider or verification stops working, allow opt-out.
-    whatsapp.disabled = channels.busy || !value || (!value.whatsapp &&
+    whatsapp.disabled = channels.busy || !value?.preferencias_disponiveis || (!value.whatsapp &&
       (!value.whatsapp_disponivel || !value.whatsapp_verificado));
     retry.hidden = channels.busy || !!value;
-    channelsUi.verifyWrap.hidden = DEMO || !value?.whatsapp_verificacao_disponivel || !!value?.whatsapp_verificado;
+    channelsUi.verifyWrap.hidden = DEMO || !value?.preferencias_disponiveis || !value?.whatsapp_verificacao_disponivel || !!value?.whatsapp_verificado;
     channelsUi.verifySend.disabled = channels.busy;
     channelsUi.verifySend.textContent = channels.codeSent ? 'Reenviar código' : 'Verificar número';
     channelsUi.codeWrap.hidden = !channels.codeSent;
@@ -46,6 +47,8 @@
       hint.textContent = 'Disponível apenas no painel autenticado.';
     } else if (!value) {
       hint.textContent = channels.busy ? 'Verificando disponibilidade…' : 'Disponibilidade não confirmada.';
+    } else if (!value.preferencias_disponiveis) {
+      hint.textContent = 'Preferências deste canal ainda indisponíveis.';
     } else if (!value.whatsapp_disponivel) {
       hint.textContent = 'Canal indisponível no momento. Você pode desativar o aviso, se já estiver ativo.';
     } else if (!value.whatsapp_verificado) {
@@ -86,7 +89,7 @@
         channels.codeSent = false;
         channelsUi.codeInput.value = '';
       }
-      channelsMessage('');
+      channelsMessage(result.preferencias_disponiveis ? '' : 'Preferências de e-mail e WhatsApp ainda indisponíveis.');
     } catch (_) {
       if (epoch !== channels.epoch) return;
       channelsMessage('Não foi possível carregar as preferências. Os avisos anteriores não foram alterados.', true);
@@ -95,7 +98,7 @@
     }
   }
   async function channelsSave(channel, enabled) {
-    if (!channelsUi || !channels.value || channels.busy) { channelsApply(); return; }
+    if (!channelsUi || !channels.value?.preferencias_disponiveis || channels.busy) { channelsApply(); return; }
     const previous = channels.value;
     if (channel === 'whatsapp' && enabled &&
         (!previous.whatsapp_disponivel || !previous.whatsapp_verificado)) { channelsApply(); return; }
@@ -124,7 +127,7 @@
     }
   }
   async function channelsVerify(action) {
-    if (!channelsUi || channels.busy || !channels.value ||
+    if (!channelsUi || channels.busy || !channels.value?.preferencias_disponiveis ||
         !channels.value.whatsapp_verificacao_disponivel || channels.value.whatsapp_verificado ||
         typeof window.cjMedicoNotificationVerificationApi !== 'function') return;
     const sending = action === 'verificar';

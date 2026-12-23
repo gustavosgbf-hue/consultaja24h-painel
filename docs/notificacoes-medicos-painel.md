@@ -26,7 +26,8 @@ Testes com aparelhos reais, Android Chrome e iPhone via Tela de Início, permiss
 
 O sininho mantém a opção **Navegador** (mensagens de pacientes, inscrição Web Push por dispositivo). A seção **Novas consultas** tem E-mail e WhatsApp, preferências da conta que podem ser ativadas/desativadas independentemente. A fila normal permanece disponível mesmo sem os canais externos. A interface não assume consulta, não envia queixa/nome de paciente, e não faz envio automático por WhatsApp.
 
-- GET/PATCH `/api/medico/notificacoes/preferencias` autenticado por JWT. GET e PATCH retornam `{ok,email,whatsapp,whatsapp_disponivel,whatsapp_verificado,whatsapp_verificacao_disponivel,telefone_mascarado?}`.
+- GET/PATCH `/api/medico/notificacoes/preferencias` autenticado por JWT. GET e PATCH retornam `{ok,preferencias_disponiveis,email,whatsapp,whatsapp_disponivel,whatsapp_verificado,whatsapp_verificacao_disponivel,telefone_mascarado?}`.
+- Enquanto `preferencias_disponiveis:false`, as opções de conta ficam desabilitadas, preservando Web Push e a fila.
 - PATCH envia `{email,whatsapp}`; quando WhatsApp vai de false para true, acrescenta `whatsapp_consentimento:true` após gesto explícito do médico.
 - WhatsApp desabilitado para opt-in se o canal não estiver disponível ou o número não estiver verificado. Permite opt-out de uma preferência antiga mesmo se a disponibilidade ou verificação mudou. Não altera o comportamento do e-mail ou Web Push quando o WhatsApp falha.
 - Quando o servidor habilita a verificação, o médico pode solicitar o código para o número cadastrado (`POST /api/medico/notificacoes/whatsapp/verificar`, `{consentimento:true}`) e confirmar o código (`POST /api/medico/notificacoes/whatsapp/confirmar`, `{codigo}`). Confirmar a posse do número não ativa a preferência; o opt-in continua sendo escolha separada.
