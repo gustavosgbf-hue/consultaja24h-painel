@@ -41,6 +41,18 @@
 #cj-v4-specialist{width:100%;height:calc(100dvh - 70px);min-height:0;overflow:hidden;background:#f5f6f4}
 #cj-v4-specialist-frame{width:100%;height:100%;display:block;border:0;background:#f5f6f4}
 @media(max-width:650px){#cj-v4-mode-switch button{font-size:.69rem;padding:8px 7px}#cj-v4-specialist{height:calc(100dvh - 65px)}}
+/* In specialist mode, the V4 workspace owns its own notifications and theme. */
+body.cj-v4-specialist-active #screen-app{display:flex!important;flex-direction:column;height:100dvh;min-height:0;max-width:100%;overflow:hidden}
+body.cj-v4-specialist-active #screen-app>.nav{flex:0 0 auto;min-width:0;max-width:100%;box-sizing:border-box}
+html[data-theme] body.cj-v4-specialist-active :is(#cj-notify-wrap,#nav-fila-btn,#cj-theme-slot-nav,.cj-read-wrap){display:none!important}
+body.cj-v4-specialist-active #cj-v4-specialist{flex:1 1 0;height:auto;min-width:0;min-height:0}
+body.cj-v4-specialist-active #cj-v4-specialist-frame{height:100%;min-width:0}
+@media(max-width:650px){
+ html[data-theme] body.cj-v4-specialist-active #screen-app>.nav{gap:6px!important;padding:0 8px!important}
+ body.cj-v4-specialist-active #cj-v4-mode-switch{flex-shrink:1;min-width:0}
+ body.cj-v4-specialist-active #cj-v4-mode-switch button{font-size:.66rem;padding:7px 6px}
+}
+
 </style>
 </head>
 <body>
@@ -4288,7 +4300,7 @@ function cjV4AtivarModo(modo){
     document.getElementById('screen-app').style.display='block';
     document.body.classList.add('app-autenticado','cj-v4-specialist-active');
     geral.hidden=true;geral.style.display='none';spec.hidden=false;
-    if(!frame.getAttribute('src'))frame.src='/panel-v4-real.html?v=1'+(adminSpec?'&admin=1':'');
+    if(!frame.getAttribute('src'))frame.src='/panel-v4-real.html?v=2'+(adminSpec?'&admin=1':'');
     let esp={};try{esp=JSON.parse(localStorage.getItem('especialista')||'{}');}catch(_){}
     document.getElementById('nav-nome').textContent=adminSpec?(medico?.nome||'Administrador'):(esp.nome||'Especialista');
     localStorage.setItem('cj_v4_ultimo_modo','especialista');
