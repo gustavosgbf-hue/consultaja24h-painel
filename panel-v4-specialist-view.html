@@ -1889,7 +1889,16 @@ document.addEventListener('visibilitychange',function(){if(document.hidden||!esp
   try{
     const token=localStorage.getItem('esp_token');
     const saved=localStorage.getItem('especialista');
-    if(saved&&token){especialista=JSON.parse(saved);entrarApp();}else{document.body.textContent='Acesse sua conta pelo painel médico unificado.';}
+    if(saved&&token){
+      especialista=JSON.parse(saved);entrarApp();
+      const clinical=new URLSearchParams(location.search).get('clinical');
+      if(clinical&&/^\d+$/.test(clinical)&&Number.isSafeInteger(Number(clinical))){
+        document.body.classList.add('v4-focused-clinical');document.querySelector('.agenda-col').style.display='none';
+        document.querySelector('.perfil-cal-grid').style.display='none';document.querySelector('.app-body').style.display='block';
+        document.getElementById('btn-admin-access').style.display='none';document.querySelector('.nav-logout').style.display='none';
+        abrirConsulta(Number(clinical));
+      }
+    }else{document.body.textContent='Acesse sua conta pelo painel médico unificado.';}
   }catch(e){localStorage.removeItem('esp_token');localStorage.removeItem('especialista');}
 })();
 </script>
