@@ -358,3 +358,24 @@ body{min-height:100vh}.wrap{padding-top:22px}.side{top:18px}.v4-context{font-siz
 .v4-install-card>div:first-child{display:flex;align-items:flex-start;gap:9px;flex:1;min-width:150px}.v4-install-card>div:first-child>.ui-icon{width:22px;height:22px;flex:none;color:var(--v4-strong)}
 .v4-install-card h3{font-size:14px;margin:0;color:var(--ink)}.v4-install-card p{font-size:12px;margin:4px 0 0;color:var(--mut)}
 #v4-install-help{flex-basis:100%;font-size:12px;color:var(--v4-subtle);line-height:1.5}#v4-install-help:empty{display:none}
+
+/* The admin sandbox is visibly distinct, while every agenda control uses the
+   same component and styling as a credited physician. */
+.v4-preview-panel{align-items:center;flex-wrap:wrap;border-color:var(--line2);background:var(--v4-raised)}
+.v4-preview-panel>span{font-weight:600;font-size:13px;color:var(--v4-strong);line-height:1.35}
+.v4-sandbox-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.v4-notice-sandbox{color:var(--v4-strong);font-size:12px;background:var(--v4-raised);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
+.v4-notification-option small.v4-notice-available{color:var(--v4-strong);font-size:10px;font-weight:600}
+.v4-theme-switch.v4-theme-toggle{padding:5px;min-height:44px;min-width:70px;border:none;background:none;box-shadow:none;flex:none}
+.v4-theme-switch.v4-theme-toggle:hover{background:none;box-shadow:none}
+.v4-theme-switch>.v4-theme-track{display:flex;position:relative;align-items:center;justify-content:space-between;isolation:isolate;flex:none;width:64px;height:32px;padding:3px;border-radius:99px;background:#e7eee8;border:1px solid #c8d9cc;color:#718478;transition:background .22s ease,border-color .22s ease}
+.v4-theme-track>.v4-theme-sun,.v4-theme-track>.v4-theme-moon{display:grid;place-items:center;width:27px;height:26px;z-index:2;transition:color .2s ease}
+.v4-theme-track .ui-icon{width:17px;height:17px}
+.v4-theme-track>.v4-theme-thumb{position:absolute;left:3px;top:3px;bottom:3px;width:27px;border-radius:99px;background:#fff;box-shadow:0 1px 5px #193e2a33;z-index:1;transition:transform .24s cubic-bezier(.2,.7,.3,1),background .22s ease}
+.v4-theme-switch:not(.is-dark) .v4-theme-sun{color:#235e43}
+.v4-theme-switch.is-dark .v4-theme-track{background:#243a2e;border-color:#496854;color:#a7bfae}
+.v4-theme-switch.is-dark .v4-theme-thumb{transform:translateX(29px);background:#466e55}
+.v4-theme-switch.is-dark .v4-theme-moon{color:#eef9ec}
+.v4-theme-switch>.sr-only{position:absolute;display:block!important}
+@media(max-width:520px){.v4-preview-panel{gap:10px}.v4-sandbox-actions{width:100%}.v4-sandbox-actions .btn{min-height:36px;flex:1}.v4-theme-switch.v4-theme-toggle{min-width:70px}}
+@media(prefers-reduced-motion:reduce){.v4-theme-track,.v4-theme-thumb,.v4-theme-sun,.v4-theme-moon{transition:none!important}}
