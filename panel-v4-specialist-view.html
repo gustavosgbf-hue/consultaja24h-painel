@@ -896,6 +896,7 @@ let especialista=null,consultaAtual=null,consultasData=[],filtroAtivo='hoje';
 let autosaveTimer=null,memedCarregado=false,memedToken='',toastTimer=null;
 let disponibilidadeSlots=[];
 let isAdmin=false,adminPassword='',adminEspecialistas=[];
+const adminV4View=new URLSearchParams(location.search).get('admin')==='1';
 // Calendário
 let calAno=new Date().getFullYear(),calMes=new Date().getMonth(),calDiaSelecionado=null;
 // Chat
@@ -925,11 +926,14 @@ function setAdminMode(on){
   const btn=document.getElementById('btn-admin-access');if(btn){btn.classList.toggle('on',isAdmin);btn.textContent=isAdmin?'Admin ✓':'Admin';}
   const btnInline=document.getElementById('btn-admin-access-inline');if(btnInline){btnInline.classList.toggle('on',isAdmin);btnInline.textContent=isAdmin?'Admin ✓':'Admin';}
 }
+function adminAuthHeaders(){
+  if(adminV4View){const token=localStorage.getItem('token');if(!token)throw new Error('Sessão administrativa ausente.');return {Authorization:'Bearer '+token};}
+  if(!adminPassword)throw new Error('Senha admin não informada.');return {'x-admin-password':adminPassword};
+}
 async function adminFetch(path,opts={}){
-  if(!adminPassword)throw new Error('Senha admin não informada.');
-  const headers={...(opts.headers||{}),'x-admin-password':adminPassword};
+  const headers={...(opts.headers||{}),...adminAuthHeaders()};
   if(opts.json){headers['Content-Type']='application/json';opts.body=JSON.stringify(opts.json);delete opts.json;}
-  console.log('[ADMIN FETCH]',opts.method||'GET',path,'| pass length:',adminPassword.length);
+  console.log('[ADMIN FETCH]',opts.method||'GET',path);
   const res=await fetch(API+path,{...opts,headers});
   console.log('[ADMIN FETCH] status:',res.status);
   const data=await safeJson(res);
@@ -1088,7 +1092,7 @@ async function adminSalvarDisponibilidade(i){
   try{
     const res=await fetch(API+`/api/admin/especialista/${m.id}/disponibilidade`,{
       method:'PATCH',
-      headers:{'Content-Type':'application/json','x-admin-password':adminPassword}
+      headers:{'Content-Type':'application/json',...adminAuthHeaders()}
     ,body:JSON.stringify({disponibilidade:slots})});
     if(res.status===404){
       // fallback: PUT genérico
@@ -1131,7 +1135,7 @@ async function adminUploadFoto(i,espId,input){
   const formData=new FormData();formData.append('foto',file);
   try{
     mostrarToast('Enviando foto…','info');
-    const res=await fetch(`${API}/api/admin/especialista/${espId}/foto`,{method:'POST',headers:{'x-admin-password':adminPassword},body:formData});
+    const res=await fetch(`${API}/api/admin/especialista/${espId}/foto`,{method:'POST',headers:adminAuthHeaders(),body:formData});
     const data=await safeJson(res);
     if(!data.ok)throw new Error(data.error||'Erro ao enviar foto.');
     adminEspecialistas[i].foto_url=data.foto_url||data.url;
@@ -1856,6 +1860,30 @@ function fazerLogout(){
 document.addEventListener('visibilitychange',function(){if(document.hidden||!especialista)return;carregarConsultas();});
 
 (function init(){
+  if(adminV4View){
+    // A dedicated admin view: only the server-authenticated owner bearer can load controls.
+    // Do not create a specialist session or use any clinical endpoints.
+    document.getElementById('screen-login').style.display='none';
+    const app=document.getElementById('screen-app');
+    app.style.display='block';
+    document.getElementById('nav-espec').textContent='Admin · Especialistas';
+    document.getElementById('nav-nome').textContent='Administrador';
+    document.querySelector('.agenda-col').style.display='none';
+    document.querySelector('.app-body').style.display='block';
+    const panel=document.getElementById('admin-panel');
+    const detail=document.getElementById('detalhe-col');
+    for(const child of detail.children)if(child!==panel)child.style.display='none';
+    document.getElementById('btn-admin-access').style.display='none';
+    document.querySelector('.nav-logout').style.display='none';
+    const status=document.createElement('div');status.className='disp-empty';status.textContent='Verificando acesso administrativo…';detail.prepend(status);
+    adminFetch('/api/admin/especialistas').then(data=>{
+      if(!Array.isArray(data)&&!Array.isArray(data.especialistas))throw new Error('Resposta inválida.');
+      const lista=Array.isArray(data)?data:data.especialistas;
+      adminEspecialistas=lista.map(m=>({...m,valor_consulta:m.valor_consulta??'',ativo:!!m.ativo,visivel:!!m.visivel,disponibilidade:normalizarDisponibilidade(m.disponibilidade)}));
+      setAdminMode(true);renderAdminEspecialistas();status.remove();
+    }).catch(()=>{setAdminMode(false);status.textContent='Acesso administrativo não autorizado. Volte ao painel médico e faça login.';});
+    return;
+  }
   try{
     const token=localStorage.getItem('esp_token');
     const saved=localStorage.getItem('especialista');

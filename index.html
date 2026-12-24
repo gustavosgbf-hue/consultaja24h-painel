@@ -4253,19 +4253,24 @@ function cjV4LimparSessao(){
   for(const k of ['cj_v4_modalidades','cj_v4_ultimo_modo','esp_token','especialista'])localStorage.removeItem(k);
   const frame=document.getElementById('cj-v4-specialist-frame');if(frame)frame.removeAttribute('src');
 }
+function cjV4AdminPodeAlternar(){
+  return !!localStorage.getItem('token') && typeof isAdminAtual==='function' && isAdminAtual();
+}
 function cjV4AtualizarSeletor(modo){
   const p=cjV4Permissoes(),el=document.getElementById('cj-v4-mode-switch');
+  const admin=cjV4AdminPodeAlternar();
   if(!el)return;
-  el.hidden=!(p.generalista||p.especialista);
+  el.hidden=!(p.generalista||p.especialista||admin);
   for(const [id,permitido,selecionado] of [
     ['cj-v4-mode-general',p.generalista,modo==='generalista'],
-    ['cj-v4-mode-specialist',p.especialista,modo==='especialista']]){
+    ['cj-v4-mode-specialist',p.especialista||admin,modo==='especialista']]){
     const btn=document.getElementById(id);btn.hidden=!permitido;btn.setAttribute('aria-pressed',String(selecionado));
   }
 }
 function cjV4AtivarModo(modo){
   const p=cjV4Permissoes();
-  if(!p[modo])return false;
+  const adminSpec=modo==='especialista'&&cjV4AdminPodeAlternar();
+  if(!p[modo]&&!adminSpec)return false;
   const spec=document.getElementById('cj-v4-specialist');
   const frame=document.getElementById('cj-v4-specialist-frame');
   const geral=document.getElementById('app-body');
@@ -4283,9 +4288,9 @@ function cjV4AtivarModo(modo){
     document.getElementById('screen-app').style.display='block';
     document.body.classList.add('app-autenticado','cj-v4-specialist-active');
     geral.hidden=true;geral.style.display='none';spec.hidden=false;
-    if(!frame.getAttribute('src'))frame.src='/panel-v4-specialist-view.html?v=1';
+    if(!frame.getAttribute('src'))frame.src='/panel-v4-specialist-view.html?v=2'+(adminSpec?'&admin=1':'');
     let esp={};try{esp=JSON.parse(localStorage.getItem('especialista')||'{}');}catch(_){}
-    document.getElementById('nav-nome').textContent=esp.nome||'Especialista';
+    document.getElementById('nav-nome').textContent=adminSpec?(medico?.nome||'Administrador'):(esp.nome||'Especialista');
     localStorage.setItem('cj_v4_ultimo_modo','especialista');
   }else{
     if(!localStorage.getItem('token'))return false;
