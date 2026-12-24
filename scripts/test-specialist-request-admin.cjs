@@ -29,7 +29,7 @@ const launch=document.getElementById('cj-sol-launch');
 assert.equal(launch.style.display,'none');assert.equal(calls.length,0);
 (async()=>{
  authenticated=true;body.classList.add('app-autenticado');observer();await wait(5);assert.equal(calls.length,0);
- owner=true;observer();await wait(5);assert.equal(calls.length,1);assert.equal(launch.style.display,'flex');
+ owner=true;observer();await wait(5);assert.equal(calls.length,2);assert(calls.some(([u])=>u.endsWith('/v4/ofertas')));assert.equal(launch.style.display,'flex');
  const modal=document.getElementById('solicitacoes-especialistas');assert(modal.classList.contains('open'));assert(modal.textContent.includes(rows[0].nome));assert.equal(modal.querySelectorAll('img').length,0);
  const find=text=>modal.querySelectorAll('button').find(b=>b.textContent===text);
  await find('Marcar em contato').events.click();await wait(5);assert.equal(patches[0].status,'em_contato');assert(find('Voltar a pendente'));

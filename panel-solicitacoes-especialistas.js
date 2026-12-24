@@ -6,6 +6,7 @@ const anchor='#solicitacoes-especialistas';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!=null)e.textContent=String(value);return e;};
 const admin=()=>typeof isAdminAtual==='function'&&isAdminAtual()&&!!getToken()&&document.body.classList.contains('app-autenticado');
+let ofertas=new Map();
 let button,count,overlay,content,opened=false,isSessionAdmin=false,epoch=0,loadSeq=0;
 const labelStatus={pendente:'Pendente',em_contato:'Em contato',encerrada:'Encerrada'};
 const labelNotification={pendente:'Aviso pendente',enviada:'Aviso enviado',falha:'Falha no aviso'};
@@ -40,7 +41,7 @@ function build(){
  overlay=el('div','modal-overlay cj-sol-overlay');overlay.id='solicitacoes-especialistas';
  const modal=el('section','modal cj-sol-modal');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Solicitações de especialistas');
  const head=el('div','cj-sol-head');
- const text=el('div');text.append(el('h2',null,'Solicitações de especialistas'),el('p',null,'Contatos para organizar uma consulta. Nenhuma reserva ou pagamento é automático.'));
+ const text=el('div');text.append(el('h2',null,'Solicitações de especialistas'),el('p',null,'Contatos para organizar uma consulta. A consulta fica confirmada somente após o pagamento.'));
  head.append(text,action('Fechar',close));
  modal.append(head);
  const toolbar=el('div','cj-sol-toolbar');toolbar.append(action('Atualizar',()=>refresh(true)));modal.append(toolbar);
@@ -73,9 +74,21 @@ function render(rows){
   detail(card,'Recebida',Number.isNaN(date.getTime())?'':date.toLocaleString('pt-BR',{timeZone:'America/Fortaleza'}));
   detail(card,'Notificação',labelNotification[r.notificacao_status]||'Não informada');
   const controls=el('div','cj-sol-actions');
+  const o=ofertas.get(r.id);
+  if(o){
+    const states={ofertada:'Horário oferecido',aguardando_pagamento:'Aguardando pagamento',confirmada:'Consulta confirmada',expirada:'Oferta expirada',reconciliar:'Pagamento em conferência',cancelada:'Oferta cancelada'};
+    detail(card,'Especialista',o.especialista);
+    detail(card,'Horário',new Date(o.horario).toLocaleString('pt-BR',{timeZone:'America/Fortaleza'}));
+    detail(card,'Reserva',states[o.estado]||o.estado);
+    detail(card,'Aviso ao admin',labelNotification[o.aviso_admin]||o.aviso_admin);
+    detail(card,'Aviso à paciente',o.aviso_paciente==='manual'?'Enviar link pelo contato informado':labelNotification[o.aviso_paciente]||o.aviso_paciente);
+    if(o.link&&o.link.startsWith('https://consultaja24h.com.br/especialistas/confirmar/#'))controls.append(action('Copiar link de pagamento',async()=>{try{await navigator.clipboard.writeText(o.link);alert('Link copiado. Envie apenas à pessoa desta solicitação.');}catch{prompt('Copiar link de pagamento',o.link);}},'cj-sol-action cj-sol-primary'));
+  }
+  if(!o||['expirada','cancelada','confirmada'].includes(o.estado)){
   if(r.status==='pendente')controls.append(action('Marcar em contato',()=>update(r.id,'em_contato',controls), 'cj-sol-action cj-sol-primary'));
   if(r.status==='em_contato')controls.append(action('Voltar a pendente',()=>update(r.id,'pendente',controls)));
-  controls.append(action('Encerrar',()=>update(r.id,'encerrada',controls)));card.append(controls);content.append(card);
+  controls.append(action('Encerrar',()=>update(r.id,'encerrada',controls)));}
+  card.append(controls);content.append(card);
  }
 }
 async function refresh(show){
@@ -84,6 +97,8 @@ async function refresh(show){
  if(show&&opened)content.textContent='Buscando solicitações…';
  try{
   const d=await request(endpoint);
+  const of=await request('/api/admin/especialistas/v4/ofertas').catch(()=>({ofertas:[]}));
+  ofertas=new Map((of.ofertas||[]).map(x=>[x.solicitacao_id,x]));
   if(!admin()||session!==epoch||sequence!==loadSeq)return;
   if(!Array.isArray(d.solicitacoes))throw Error('Resposta inválida');
   count.textContent=String(d.solicitacoes.filter(r=>r.status!=='encerrada').length);
