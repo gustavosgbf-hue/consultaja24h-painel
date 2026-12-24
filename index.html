@@ -54,6 +54,27 @@ body.cj-v4-specialist-active #cj-v4-specialist-frame{height:100%;min-width:0}
  body.cj-v4-specialist-active #cj-v4-mode-switch button{font-size:.66rem;padding:7px 6px}
 }
 
+
+/* Narrow clinical header: reserve space for the patient queue. Keep the
+   specialist switch accessible in the existing account menu on mobile. */
+#cj-v4-mode-mobile{display:none!important}
+@media(max-width:650px){
+ html[data-theme] body.app-autenticado:not(.cj-v4-specialist-active) #screen-app>.nav{
+   width:100%;max-width:100%;box-sizing:border-box;min-width:0;gap:4px!important;padding-inline:8px!important
+ }
+ body.app-autenticado:not(.cj-v4-specialist-active) #cj-v4-mode-switch{display:none!important}
+ html[data-theme] body.app-autenticado:not(.cj-v4-specialist-active) #cj-v4-mode-mobile:not([hidden]){display:flex!important}
+ html[data-theme] body.app-autenticado:not(.cj-v4-specialist-active) .nav-brand{
+   flex:0 1 auto!important;min-width:0!important;overflow:hidden
+ }
+ html[data-theme] body.app-autenticado:not(.cj-v4-specialist-active) .nav-brand .cj-wordmark{
+   min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+ }
+ html[data-theme] body.app-autenticado:not(.cj-v4-specialist-active) #nav-fila-btn{
+   flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important
+ }
+}
+
 </style>
 </head>
 <body>
@@ -131,6 +152,7 @@ body.cj-v4-specialist-active #cj-v4-specialist-frame{height:100%;min-width:0}
       <div class="cj-status-pop" id="cj-status-pop" role="menu" aria-label="Opções da conta" hidden>
         <!-- IDs legados preservados para compatibilidade JS; operação sem regime de plantão. -->
         <button class="plantao-btn offline" id="btn-plantao" hidden style="display:none!important" tabindex="-1" aria-hidden="true"><span id="plantao-txt">Disponível</span></button>
+        <button type="button" id="cj-v4-mode-mobile" class="cj-menu-item" role="menuitem" hidden onclick="cjV4AtivarModo('especialista')"><span class="cj-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><span class="cj-menu-txt">Painel de especialistas</span></button>
         <button class="nav-logout" onclick="logout()" role="menuitem">Sair</button>
       </div>
     </div>
@@ -4274,6 +4296,8 @@ function cjV4AtualizarSeletor(modo){
   const admin=cjV4AdminPodeAlternar();
   if(!el)return;
   el.hidden=!(p.generalista||p.especialista||admin);
+  const mobile=document.getElementById('cj-v4-mode-mobile');
+  if(mobile)mobile.hidden=!(modo==='generalista'&&(p.especialista||admin));
   for(const [id,permitido,selecionado] of [
     ['cj-v4-mode-general',p.generalista,modo==='generalista'],
     ['cj-v4-mode-specialist',p.especialista||admin,modo==='especialista']]){

@@ -192,6 +192,22 @@ if(u.includes('/api/especialista/v4/solicitacoes')){if(options?.method==='POST')
  console.log('ADMIN_PREVIEW_OK');if(process.env.V4_CAPTURE==='1'){const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile('/tmp/cj24-v4-real-admin.png',Buffer.from(shot.data,'base64'));}
  if(!await evaluate(`cjV4AtivarModo('generalista')`))throw Error('admin cannot return to original view');
  console.log('ADMIN_SWITCH_OK');
+ for(const width of [320,375,390,430,768]){
+   await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});await sleep(220);
+   const state=await evaluate(`(()=>{const b=document.querySelector('#nav-fila-btn'),r=b.getBoundingClientRect();return {viewport:innerWidth,scroll:document.documentElement.scrollWidth,x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b,modeMenu:!document.querySelector('#cj-v4-mode-mobile').hidden}})()`);
+   if(state.viewport!==width||state.scroll>width+1||state.right>width||state.w<36||!state.hit||!state.modeMenu)throw Error('generalist mobile queue inaccessible '+JSON.stringify(state));
+   await call('Input.dispatchMouseEvent',{type:'mousePressed',x:state.x+state.w/2,y:state.y+state.h/2,button:'left',clickCount:1});await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:state.x+state.w/2,y:state.y+state.h/2,button:'left',clickCount:1});await sleep(330);
+   if(!await evaluate(`(()=>{const s=document.querySelector('#sidebar'),r=s.getBoundingClientRect();return s.classList.contains('open')&&r.x>=-1&&r.width>200&&document.elementFromPoint(30,110)?.closest('#sidebar')!==null})()`))throw Error('mobile queue drawer did not open at '+width);
+   await evaluate('fecharSidebarMobile()');await sleep(300);
+ }
+ await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await sleep(250);
+ await evaluate("document.querySelector('#cj-status-btn').click()");
+ if(!await evaluate(`(()=>{const b=document.querySelector('#cj-v4-mode-mobile');return b.getBoundingClientRect().width>0&&getComputedStyle(b).display==='flex'})()`))throw Error('mobile specialist switch absent');
+ await evaluate("document.querySelector('#cj-v4-mode-mobile').click()");await sleep(650);
+ if(!await evaluate("document.body.classList.contains('cj-v4-specialist-active')"))throw Error('mobile specialist mode inaccessible');
+ if(!await evaluate("cjV4AtivarModo('generalista')"))throw Error('mobile generalist return failed');
+ console.log('MOBILE_GENERALIST_QUEUE_OK');
+
  await evaluate(`(()=>{localStorage.setItem('token','token-ficticio');localStorage.setItem('medico',JSON.stringify({email:'teste@example.test'}));})()`);
  await call('Page.navigate',{url:`http://127.0.0.1:${port}/panel-v4-real.html?admin=1`});await sleep(700);
  const forbidden=await evaluate(`(()=>({shown:!!document.querySelector('.admin-summary')?.getClientRects().length,denied:document.body.textContent.includes('Acesso negado')}))()`);if(forbidden.shown||!forbidden.denied)throw Error('unauthorized admin view');
