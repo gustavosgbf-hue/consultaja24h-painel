@@ -414,3 +414,22 @@ body{min-height:100vh}.wrap{padding-top:22px}.side{top:18px}.v4-context{font-siz
 .v4-assist-group>span:last-child{flex:1;min-width:110px;overflow-wrap:anywhere}
 @media(max-width:520px){.sandbox-mode-panel{padding:10px;gap:8px}.sandbox-mode-panel>div:first-child{flex-basis:100%}.sandbox-mode-tabs{width:100%}.sandbox-mode-tabs button{flex:1;min-height:40px;padding:8px 6px}.day-item .v4-modality-pill{font-size:9px;padding:3px 5px}.day-item .btn{white-space:normal;max-width:105px;line-height:1.25}}
 @media(prefers-reduced-motion:reduce){.sandbox-mode-tabs button{transition:none}}
+/* Compact three-part assistant and accessible indeterminate progress. */
+.v4-ai-section{padding:13px 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.v4-ai-label{font-weight:700;font-size:.95rem;letter-spacing:-.015em}
+.v4-scope{display:flex;align-items:center;gap:7px;font-size:.8rem;color:var(--muted);line-height:1.4}
+.v4-scope input{width:16px;height:16px;accent-color:#16805a}
+.v4-rec-scroll{max-height:340px;overflow:auto;overscroll-behavior:contain;padding-right:4px}
+.v4-now-list{display:grid;gap:7px;font-size:.8rem}
+.v4-now-status{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.v4-ai-loading{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.v4-ai-loading>div{flex:1;min-width:0;font-size:.82rem}
+.v4-ai-pulse{display:grid;place-items:center;border-radius:12px;background:rgba(25,150,98,.10);color:#16805a;width:34px;height:34px;animation:v4-ai-breathe 1.4s ease-in-out infinite}
+.v4-ai-pulse svg{width:20px;height:20px;animation:v4-ai-twinkle 1.8s ease-in-out infinite}
+.v4-ai-progress{height:3px;background:rgba(25,150,98,.13);overflow:hidden;border-radius:999px;margin-top:8px}
+.v4-ai-progress i{display:block;width:34%;height:100%;border-radius:inherit;background:#28a976;animation:v4-ai-flow 1.25s ease-in-out infinite}
+.v4-assistant-toggle.thinking .v4-assist-glyph{animation:v4-ai-breathe 1.4s ease-in-out infinite}
+@keyframes v4-ai-breathe{0%,100%{opacity:.7;transform:scale(.94)}50%{opacity:1;transform:scale(1.07)}}
+@keyframes v4-ai-twinkle{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(11deg)}}
+@keyframes v4-ai-flow{0%{transform:translateX(-100%)}100%{transform:translateX(310%)}}
+@media(prefers-reduced-motion:reduce){.v4-ai-pulse,.v4-ai-pulse svg,.v4-ai-progress i,.v4-assistant-toggle.thinking .v4-assist-glyph{animation:none}}

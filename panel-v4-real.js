@@ -36,7 +36,7 @@ function noticeState(){return inPreview()?S.sandbox:S}
 function isBlocked(d){return agendaState().blocked.includes(d)}
 function readAgenda(data,target=S){
  if(target!==S&&(!Array.isArray(data?.disponibilidade)||!Array.isArray(data?.disponibilidade_video)||!Array.isArray(data?.dias_bloqueados)))throw Error('A agenda de teste retornou um formato inválido.');
- if(Array.isArray(data?.disponibilidade))target.slots=slotSet(data.disponibilidade);if(target!==S)target.videoSlots=slotSet(data.disponibilidade_video);if(Array.isArray(data?.dias_bloqueados))target.blocked=[...new Set(data.dias_bloqueados.filter(d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)))].slice(0,100);
+ if(Array.isArray(data?.disponibilidade))target.slots=slotSet(data.disponibilidade);if(target!==S){target.videoSlots=slotSet(data.disponibilidade_video);target.imediato=data.imediato&&typeof data.imediato==='object'?data.imediato:{};}if(Array.isArray(data?.dias_bloqueados))target.blocked=[...new Set(data.dias_bloqueados.filter(d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)))].slice(0,100);
 }
 function readNotices(data,target){
  if(!data?.preferencias||!data?.disponiveis)throw Error('Não foi possível carregar as preferências.');
@@ -155,16 +155,16 @@ function validatedAssistant(data){
  const horarios=[...new Set(slots)].sort((a,b)=>a-b).map(t=>new Date(t).toISOString());
  return horarios.length?{day,horarios,origem:data.origem==='ia'?'ia':'servidor'}:null;
 }
-function validatedSandboxPlan(data){
+function validatedSandboxPlan(data,rec=false){
  if(!Array.isArray(data?.grupos)||data.grupos.length<1||data.grupos.length>14)return null;
  const today=dayKey(Date.now()),days=new Set(),groups={chat:new Set(),video:new Set()};let total=0;
  for(const g of data.grupos){
   if(!['chat','video'].includes(g?.modalidade)||!Array.isArray(g.horarios)||!g.horarios.length)return null;
-  total+=g.horarios.length;if(total>336)return null;
+  total+=g.horarios.length;if(total>(rec?2000:336))return null;
   for(const iso of g.horarios){
    if(typeof iso!=='string')return null;const t=+new Date(iso);if(!Number.isFinite(t)||t<=Date.now()||t%(30*MIN)!==0)return null;
    const day=dayKey(t);if(day<today||day>shift(today,90)||isBlocked(day))return null;
-   days.add(day);if(days.size>7)return null;
+   days.add(day);if(days.size>(rec?91:7))return null;
    if(!slotsByMode(g.modalidade).includes(t))groups[g.modalidade].add(t);
   }
  }
@@ -173,33 +173,55 @@ function validatedSandboxPlan(data){
  const horarios=grupos.flatMap(g=>g.horarios).sort(),previewDays=[...new Set(horarios.map(dayKey))].sort();
  return {day:previewDays[0],days:previewDays,horarios,grupos,origem:data.origem==='ia'?'ia':'regra'};
 }
-function sandboxPreviewMarkup(plan){
+function sandboxPreviewMarkup(plan,rec=false){
  const rows=plan.days.map(day=>`<div class="v4-assist-day"><b>${esc(dayLabel(day))} · ${esc(day.split('-').reverse().join('/'))}</b>${plan.grupos.map(g=>{const hs=g.horarios.filter(t=>dayKey(t)===day);return hs.length?`<div class="v4-assist-group">${slotPill(g.modalidade)}<span>${hs.length} horário(s): ${hs.map(hm).join(', ')}</span></div>`:''}).join('')}</div>`).join('');
- return `<div class="ia-it v4-sandbox-plan"><h3>${plan.horarios.length} horários de teste · ${plan.days.length} dia(s)</h3><p>Confira as datas e modalidades. Não se repetem automaticamente e não aparecem no site/app.</p>${rows}${btn('Aplicar horários','ia-apply','','btn primary')}</div>`
+ return `<div class="ia-it v4-sandbox-plan"><h3>${plan.horarios.length} horários de teste · ${plan.days.length} dia(s)</h3><p>Confira as datas e modalidades. ${rec?'Repetição finita, sem novas criações automáticas.':'Não se repetem automaticamente.'} Não aparecem no site/app.</p>${rec?'<div class="v4-rec-scroll">'+rows+'</div>':rows}${btn('Aplicar horários',rec?'ia-extra-apply':'ia-apply','','btn primary')}</div>`
 }
 async function previewAssistant(button){
  if(!agendaEditable())return;
  const input=document.getElementById('v4-ia-text'),result=document.getElementById('v4-ia-result'),value=input?.value.trim()||'';
  if(!result||!input)return;
  const seq=++assistantRequest,valid=()=>seq===assistantRequest&&result.isConnected&&input.value.trim()===value&&S.assist;
- S.assistPreview=null;const sandbox=inPreview(),guide=sandbox?'Escreva horários de chat ou vídeo para datas específicas. Ex.: terça a quinta vídeo das 8 às 11, sexta chat das 13 às 16.':'Escreva um único intervalo futuro livre para chat. Ex.: “amanhã 14h às 16h”, “dia 27 das 9 às 12” ou “25/12 das 14 às 16”.';
+ S.assistPreview=null;clearExtraDraft();const sandbox=inPreview(),guide=sandbox?'Escreva horários de chat ou vídeo para datas específicas. Ex.: terça a quinta vídeo das 8 às 11, sexta chat das 13 às 16.':'Escreva um único intervalo futuro livre para chat. Ex.: “amanhã 14h às 16h”, “dia 27 das 9 às 12” ou “25/12 das 14 às 16”.';
  if(!value||(sandbox?unsupportedSandboxCommand(value):unsupportedCommand(value))){result.textContent=guide+' Não inclua dados de pacientes.';return;}
- let plan=parseAssistant(value);if(sandbox&&plan)plan=validatedSandboxPlan({grupos:[{modalidade:'chat',horarios:plan.horarios}],origem:'regra'});
+ let plan=sandbox&&(document.getElementById('v4-week-scope')?.checked||/\b(domingo|segunda|terca|quarta|quinta|sexta|sabado)\b/.test(normalizeCommand(value)))?null:parseAssistant(value);if(sandbox&&plan)plan=validatedSandboxPlan({grupos:[{modalidade:'chat',horarios:plan.horarios}],origem:'regra'});
  if(!plan){
   if(!/\b(?:hoje|amanha|dia|horas?|domingo|segunda|terca|quarta|quinta|sexta|sabado|chat|video)\b|\d{1,2}[:h/]\d{1,2}/.test(normalizeCommand(value))){result.textContent=guide;return;}
-  result.textContent='Interpretando o horário…';button.disabled=true;
-  try{const data=await api(inPreview()?SANDBOX_BASE+'/assistente':'/api/especialista/v4/agenda/assistente',{method:'POST',json:{texto:value,data:S.day}},inPreview());if(!valid())return;plan=sandbox?validatedSandboxPlan(data):validatedAssistant(data);if(!plan){result.textContent='Não foi possível interpretar um horário válido. '+guide;return;}}
+  result.innerHTML=assistantLoading('Interpretando horários');assistantBusy(true);button.disabled=true;
+  try{const data=await api(inPreview()?SANDBOX_BASE+'/assistente':'/api/especialista/v4/agenda/assistente',{method:'POST',json:{texto:value,data:S.day,...(sandbox?{escopo:document.getElementById('v4-week-scope')?.checked?'semana':'proximos'}:{})}},inPreview());if(!valid())return;plan=sandbox?validatedSandboxPlan(data):validatedAssistant(data);if(!plan){result.textContent='Não foi possível interpretar um horário válido. '+guide;return;}}
   catch(e){if(valid())result.textContent=e.message+' '+guide;return;}
-  finally{if(button.isConnected&&seq===assistantRequest)button.disabled=false;}
+  finally{if(button.isConnected&&seq===assistantRequest){button.disabled=false;assistantBusy(false);}}
  }
  if(!valid())return;S.assistPreview=plan;
  if(sandbox){result.innerHTML=sandboxPreviewMarkup(plan);return;}
  result.innerHTML='<div class="ia-it"><b>'+esc(dayLabel(plan.day))+'</b><p>'+plan.horarios.length+' horários para chat: '+plan.horarios.map(hm).join(', ')+'</p><small>'+(plan.origem==='ia'?'Prévia interpretada pelo assistente. ':'')+'Confira antes de confirmar.</small>'+btn('Aplicar horários','ia-apply','','btn primary')+'</div>';
 }
 function assistToggle(){return `<button type="button" class="btn ai-toggle v4-assistant-toggle ${S.assist?'active':''}" data-a="assist" aria-expanded="${S.assist}" aria-controls="v4-assistant-region"><span class="v4-assist-glyph">${icon('spark')}</span><span class="v4-assist-copy"><b>Assistente de agenda</b><small>Organize seus horários</small></span>${icon('down','v4-assist-chevron')}</button>`}
-function assistCard(){return `<div class="v4-assistant-region ${S.assist?'is-open':''}" id="v4-assistant-region" aria-hidden="${!S.assist}" ${S.assist?'':'inert'}><div class="v4-assist-inner"><div class="ia"><div class="row between"><span class="ia-t">${icon('spark')} Assistente de agenda</span>${btn('Fechar','assist','','btn ghost')}</div><p class="small muted">${inPreview()?'Descreva dias e horários de chat e vídeo no ambiente de teste. Confira as datas concretas antes de aplicar.':'Escreva uma data e um intervalo para abrir horários de chat. Confira a prévia antes de aplicar.'} Não inclua informações de pacientes.</p><div class="ia-in"><input id="v4-ia-text" type="text" aria-label="Comando de agenda" placeholder="${inPreview()?'Ex.: terça a quinta vídeo das 8 às 11':'Ex.: amanhã das 14 às 16'}" maxlength="160" ${!agendaEditable()?'disabled':''}>${btn('Revisar','ia-preview','','btn primary',!agendaEditable())}</div><div id="v4-ia-result" aria-live="polite"></div></div></div></div>`}
+function assistantLoading(label){return `<div class="v4-ai-loading" role="status"><span class="v4-ai-pulse">${icon('spark')}</span><div><b>${esc(label)}</b><div class="v4-ai-progress" aria-hidden="true"><i></i></div></div></div>`}
+function assistantBusy(on){document.getElementById('v4-assistant-region')?.setAttribute('aria-busy',String(on));app.querySelector('.v4-assistant-toggle')?.classList.toggle('thinking',on);}
+function clearExtraDraft(){S.extraPreview=null;app.querySelectorAll('[data-a="ia-preview"],[data-a="ia-extra-preview"]').forEach(b=>b.disabled=!agendaEditable());for(const id of ['v4-rec-result','v4-now-result'])document.getElementById(id)?.replaceChildren();assistantBusy(false);}
+function immediateStatus(){const active=Object.entries(S.sandbox.imediato||{}).filter(([m,t])=>['chat','video'].includes(m)&&+new Date(t)>Date.now());return active.map(([m,t])=>`<div class="v4-now-status">${slotPill(m)}<span>Disponível até ${esc(fmt(t))}</span>${btn('Encerrar','ia-now-stop',m,'btn sm')}</div>`).join('')||'<small class="muted">Nenhuma disponibilidade imediata ativa.</small>';}
+function assistCard(){const sandbox=inPreview(),days=weekDays();return `<div class="v4-assistant-region ${S.assist?'is-open':''}" id="v4-assistant-region" aria-hidden="${!S.assist}" ${S.assist?'':'inert'}><div class="v4-assist-inner"><div class="ia"><div class="row between"><span class="ia-t">${icon('spark')} Assistente de agenda</span>${btn('Fechar','assist','','btn ghost')}</div><p class="small muted">${sandbox?'Planeje seus atendimentos no ambiente de teste. Revise antes de aplicar.':'Escreva uma data e um intervalo para abrir horários de chat. Confira a prévia antes de aplicar.'} Não inclua informações de pacientes.</p>
+ <div class="v4-ai-section">${sandbox?`<label for="v4-ia-text" class="v4-ai-label">1. Planejar horários</label><label class="v4-scope"><input id="v4-week-scope" type="checkbox"> Usar semana selecionada · ${esc(days[0].split('-').reverse().join('/'))} a ${esc(days[6].split('-').reverse().join('/'))}</label>`:''}<div class="ia-in"><input id="v4-ia-text" type="text" aria-label="Comando de agenda" placeholder="${sandbox?'Ex.: vídeo das 8 às 12, terça e quinta':'Ex.: amanhã das 14 às 16'}" maxlength="160" ${!agendaEditable()?'disabled':''}>${btn('Revisar','ia-preview','','btn primary',!agendaEditable())}</div><div id="v4-ia-result" aria-live="polite"></div></div>
+ ${sandbox?`<div class="v4-ai-section"><label for="v4-rec-text" class="v4-ai-label">2. Repetir semana</label><p class="small muted">Use os horários já aplicados na semana selecionada. Até 90 dias, sempre com data final.</p><div class="ia-in"><input id="v4-rec-text" type="text" maxlength="160" placeholder="Ex.: a cada 15 dias por três meses" ${!agendaEditable()?'disabled':''}>${btn('Revisar','ia-extra-preview','rec','btn primary',!agendaEditable())}</div><div id="v4-rec-result" aria-live="polite"></div></div>
+ <div class="v4-ai-section"><label for="v4-now-text" class="v4-ai-label">3. Disponibilidade imediata</label><p class="small muted">Ative chat ou vídeo por tempo definido. Apenas simulação.</p><div class="ia-in"><input id="v4-now-text" type="text" maxlength="160" placeholder="Ex.: chat agora por duas horas" ${!agendaEditable()?'disabled':''}>${btn('Revisar','ia-extra-preview','now','btn primary',!agendaEditable())}</div><div class="v4-now-list">${immediateStatus()}</div><div id="v4-now-result" aria-live="polite"></div></div>`:''}</div></div></div>`}
+async function previewExtra(button,kind){
+ if(!inPreview()||!agendaEditable()||!['rec','now'].includes(kind))return;
+ const input=document.getElementById('v4-'+kind+'-text'),result=document.getElementById('v4-'+kind+'-result'),value=input?.value.trim()||'';
+ if(!result||!value)return toast('Descreva o que deseja configurar.');
+ const seq=++assistantRequest,valid=()=>seq===assistantRequest&&result.isConnected&&S.assist&&input.value.trim()===value;
+ S.assistPreview=null;document.getElementById('v4-ia-result')?.replaceChildren();clearExtraDraft();
+ result.innerHTML=assistantLoading(kind==='rec'?'Preparando repetição':'Preparando disponibilidade');assistantBusy(true);button.disabled=true;
+ try{
+  const data=await api(SANDBOX_BASE+(kind==='rec'?'/recorrencia':'/imediato'),{method:'POST',json:kind==='rec'?{texto:value,data:S.day}:{texto:value}},true);
+  if(!valid())return;
+  if(kind==='rec'){const plan=validatedSandboxPlan(data,true);if(!plan)throw Error('Prévia inválida.');S.extraPreview={kind,plan};result.innerHTML=`<p class="small muted">Repete a cada ${Number(data.passo_dias)} dias, por até ${Number(data.duracao_dias)} dias.${data.limite90?' Limite de 90 dias a partir de hoje: datas posteriores não serão criadas.':''}</p>`+sandboxPreviewMarkup(plan,true);}
+  else{const t=+new Date(data.ate);if(!['chat','video'].includes(data.modalidade)||!Number.isFinite(t)||t<=Date.now()||t>Date.now()+12*3600000)throw Error('Prévia inválida.');S.extraPreview={kind,modalidade:data.modalidade,ate:data.ate};result.innerHTML=`<div class="ia-it"><b>${slotPill(data.modalidade)} Disponível por ${Number(data.minutos)} minutos</b><p>Até ${esc(fmt(data.ate))}. Não publica disponibilidade real.</p>${btn('Ativar teste','ia-extra-apply','','btn primary')}</div>`;}
+ }catch(e){if(valid())result.textContent=e.message;}
+ finally{if(button.isConnected&&seq===assistantRequest){button.disabled=false;assistantBusy(false);}}
+}
 function toggleAssist(){
- S.assist=!S.assist;assistantRequest++;if(!S.assist){S.assistPreview=null;const b=app.querySelector('[data-a="ia-preview"]');if(b&&agendaEditable())b.disabled=false;document.getElementById('v4-ia-result')?.replaceChildren();}const region=document.getElementById('v4-assistant-region');
+ S.assist=!S.assist;assistantRequest++;if(!S.assist){S.assistPreview=null;clearExtraDraft();const b=app.querySelector('[data-a="ia-preview"]');if(b&&agendaEditable())b.disabled=false;document.getElementById('v4-ia-result')?.replaceChildren();}const region=document.getElementById('v4-assistant-region');
  if(!region)return render();
  region.classList.toggle('is-open',S.assist);region.inert=!S.assist;region.setAttribute('aria-hidden',String(!S.assist));
  const toggle=app.querySelector('.v4-assistant-toggle');if(toggle){toggle.classList.toggle('active',S.assist);toggle.setAttribute('aria-expanded',String(S.assist));if(!S.assist)toggle.focus();}
@@ -239,7 +261,7 @@ function admFin(){const p=S.ags.filter(a=>a.pagamento_status==='confirmado'),v=p
 function admRegras(){return `<div class="card"><h3>Preço e repasse</h3><div class="cfg"><label>Consulta por chat<strong>R$ 119,90</strong></label><label>Repasse contratual<strong>70% · R$ 83,93</strong></label><label>Vídeo + chat<strong>R$ 199,90 · desativado</strong></label></div><hr><h3>Regras operacionais</h3><div class="cfg"><label>Oferta de horário<strong>Até 15 minutos</strong></label><label>Agenda<strong>Até 90 dias</strong></label><label>Pagamento<strong>Cartão</strong></label></div><p class="small muted">Configuração vigente. Novas modalidades são liberadas após homologação.</p></div>`}
 function admLog(){return `<div class="card"><h3>Solicitações registradas</h3>${S.sols.map(r=>`<div class="notif">${esc(sp(r.especialidade))} · ${esc(sts(r.status))}<div class="c">${esc(fmt(r.created_at))}</div></div>`).join('')||empty('Nenhuma solicitação','Os registros aparecerão aqui.')}</div>`}
 function renderAdmin(){const f={operacao:admOperacao,cred:admCred,agenda:admAgenda,fin:admFin,regras:admRegras,log:admLog}[S.tab]||admOperacao;return `<div class="pagehead"><div><div class="small muted">Especialistas</div><h1>Administração</h1></div><div class="row">${btn('Visão do especialista','preview','','btn') }${btn('Atualizar','refresh','','btn sm')}</div></div><div class="admin-summary"><div><span>Credenciados V4</span><strong>${S.medicos.filter(m=>m.v4_rqe_verificado_em).length}</strong></div><div><span>Acesso criado</span><strong>${S.medicos.filter(m=>m.v4_rqe_verificado_em&&m.credencial_criada).length}</strong></div><div><span>Solicitações</span><strong>${S.sols.length}</strong></div><div><span>Consultas pagas</span><strong>${S.ags.filter(a=>a.pagamento_status==='confirmado').length}</strong></div></div><div class="atabs">${admTabs.map(([k,l])=>`<button data-a="adm" data-v="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>${f()}`}
-function render(){if(S.selected)return;assistantRequest++;S.assistPreview=null;app.innerHTML=(S.err?`<div class="v4-error">${esc(S.err)}</div>`:'')+(admin&&!S.preview?renderAdmin():renderPro());applyTheme();}
+function render(){if(S.selected)return;assistantRequest++;S.assistPreview=null;S.extraPreview=null;app.innerHTML=(S.err?`<div class="v4-error">${esc(S.err)}</div>`:'')+(admin&&!S.preview?renderAdmin():renderPro());applyTheme();}
 async function refresh(){if(S.busy||S.selected)return;S.busy=true;try{S.err='';if(inPreview())await loadSandbox();else if(admin)await loadAdmin();else if(!await loadDoctor())return;render();}catch(e){S.err=e.message;app.innerHTML=`<div class="card"><h3>Não foi possível carregar o painel</h3><p>${esc(e.message)}</p>${btn('Tentar novamente','refresh','','btn')}</div>`}finally{S.busy=false}}
 async function changeAgenda(json){
  if(S.busy||!agendaEditable()||!inPreview()&&(json.acao==='adicionar_lote'||json.modalidade==='video'))return;
@@ -294,7 +316,7 @@ function selectDay(d){if(d<shift(dayKey(Date.now()),-7)||d>shift(dayKey(Date.now
 app.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;
  // Administrative POV only supports the isolated sandbox and its own view navigation.
- if(inPreview()&&!['theme','notices','refresh','tab','preview-off','day','today','shift','mode','assist','ia-preview','ia-apply','range','remove','cell','close-day','unblock-day','repeat','sandbox-reset','save-notices','sandbox-mode'].includes(a))return;
+ if(inPreview()&&!['theme','notices','refresh','tab','preview-off','day','today','shift','mode','assist','ia-preview','ia-apply','range','remove','cell','close-day','unblock-day','repeat','sandbox-reset','save-notices','sandbox-mode','ia-extra-preview','ia-extra-apply','ia-now-stop'].includes(a))return;
  if(inPreview()&&S.busy&&!['theme','notices'].includes(a))return;
  if(a==='theme')return toggleTheme();if(a==='install-pwa')return installPanel();if(a==='notices'){const menu=document.getElementById('v4-bell-menu');if(menu){menu.hidden=!menu.hidden;b.setAttribute('aria-expanded',String(!menu.hidden));}return;}if(a==='attach-chat'){document.getElementById('v4-anexo')?.click();return;}if(a==='refresh'){return refresh()}if(a==='tab'){if(inPreview())S.previewTab=v;else S.tab=v;S.assist=false;return render()}if(a==='adm'){S.tab=v;return render()}if(a==='preview'){if(!admin||S.busy)return;S.preview=true;S.previewTab='atend';S.assist=false;S.mode='simples';S.sandboxMode='chat';S.day=dayKey(Date.now());S.sandbox={slots:[],videoSlots:[],blocked:[],notify:null,agendaReady:false,agendaError:'',notifyError:''};render();return refresh()}if(a==='preview-off'){S.preview=false;S.assist=false;S.err='';return render()}
  if(a==='day')return selectDay(v);if(a==='today')return selectDay(dayKey(Date.now()));if(a==='shift')return selectDay(shift(S.day,Number(v)));if(a==='mode'){S.mode=v;return render()}if(a==='sandbox-mode'){if(inPreview()&&['chat','video'].includes(v)){S.sandboxMode=v;return render()}return;}if(a==='assist')return toggleAssist()
@@ -302,6 +324,10 @@ app.addEventListener('click',async e=>{
  if(a==='copy'){const o=S.ofertas.find(x=>x.solicitacao_id===v),u=urlSafe(o?.link);if(u&&u.startsWith('https://consultaja24h.com.br/especialistas/confirmar/#'))try{await navigator.clipboard.writeText(u);toast('Link copiado.')}catch{prompt('Copiar link de pagamento',u)}return;}
  if(a==='sandbox-reset'){if(inPreview()&&agendaEditable()&&confirm('Limpar todos os horários e bloqueios exclusivamente da agenda de teste?'))return changeAgenda({acao:'resetar'});return;}
  if(a==='ia-preview')return previewAssistant(b);
+ if(a==='ia-extra-preview')return previewExtra(b,v);
+ if(a==='ia-extra-apply'&&inPreview()&&agendaEditable()){const r=S.extraPreview;if(!r)return;if(r.kind==='rec'&&confirm('Aplicar '+r.plan.horarios.length+' horários de teste em '+r.plan.days.length+' dias?'))return changeAgenda({acao:'adicionar_recorrencia',grupos:r.plan.grupos});if(r.kind==='now'&&confirm('Ativar disponibilidade somente no teste até '+fmt(r.ate)+'?'))return changeAgenda({acao:'imediato',modalidade:r.modalidade,ate:r.ate});return;}
+ if(a==='ia-now-stop'&&inPreview()&&agendaEditable()&&['chat','video'].includes(v))return changeAgenda({acao:'encerrar_imediato',modalidade:v});
+
  if(a==='ia-apply'){if(!agendaEditable())return;const r=S.assistPreview;if(!r)return;const sandbox=inPreview();if(sandbox&&!r.grupos)return;if(confirm(sandbox?'Aplicar '+r.horarios.length+' horários de teste em '+r.days.length+' dia(s) específicos, conforme a prévia?':'Aplicar '+r.horarios.length+' horários desta prévia?')){S.assistPreview=null;S.day=r.day;return changeAgenda(sandbox?{acao:'adicionar_lote',grupos:r.grupos}:{acao:'adicionar',horarios:r.horarios});}return;}
  if(a==='range'){if(isBlocked(S.day))return toast('Desbloqueie o dia antes de abrir horários.');const card=b.closest('.quick-add'),ini=card?.querySelector('#range-ini')?.value||'14:00',fim=card?.querySelector('#range-fim')?.value||'16:00',start=Date.parse(S.day+'T'+ini+':00-03:00'),end=fim==='24:00'?dayTs(S.day)+D:Date.parse(S.day+'T'+fim+':00-03:00');const hs=[];for(let t=start;t<end&&hs.length<48;t+=30*MIN)if(t>Date.now())hs.push(new Date(t).toISOString());if(!hs.length)return toast('Escolha um intervalo futuro válido.');if(confirm('Abrir '+hs.length+' horário(s) '+(inPreview()?'de '+modeLabel(currentMode())+' ':'')+'neste dia?'))return changeAgenda(slotPayload('adicionar',hs));return;}
  if(a==='remove')return changeAgenda(slotPayload('remover',[v]));if(a==='cell'){if(isBlocked(dayKey(v)))return;const open=slotsByMode(currentMode()).includes(+new Date(v));return changeAgenda(slotPayload(open?'remover':'adicionar',[v]))}
@@ -317,8 +343,9 @@ app.addEventListener('click',async e=>{
  if(a==='save-profile'){S.busy=true;b.disabled=true;try{await api('/api/especialista/perfil',{method:'PATCH',json:{bio:document.getElementById('bio-pro').value}},false);toast('Perfil salvo.')}catch(err){toast(err.message)}finally{S.busy=false;refresh()}return}
 });
 app.addEventListener('change',async e=>{if(e.target.id==='v4-anexo'&&S.selected&&!clinicalBusy&&e.target.files?.[0]){const file=e.target.files[0];if(file.size>10*1024*1024)return toast('Documento excede 10 MB.');clinicalBusy=true;try{const fd=new FormData();fd.append('arquivo',file);await api('/api/especialista/chat/'+S.selected+'/upload',{method:'POST',body:fd},false);await loadChat();toast('Documento enviado.')}catch(err){toast(err.message)}finally{clinicalBusy=false;e.target.value='';}return;}if(e.target.id==='dia')selectDay(e.target.value);if(e.target.id==='foto'&&!inPreview()&&!S.busy&&e.target.files?.[0]){const file=e.target.files[0];if(file.size>5*1024*1024)return toast('Foto excede 5 MB.');S.busy=true;try{const fd=new FormData();fd.append('foto',file);await api('/api/especialista/foto',{method:'POST',body:fd},false);toast('Foto salva.')}catch(err){toast(err.message)}finally{S.busy=false;refresh()}}});
-app.addEventListener('input',e=>{if(e.target.id==='v4-note')noteDraft=e.target.value;if(e.target.id==='v4-message')chatDraft=e.target.value;if(e.target.id==='v4-ia-text'){assistantRequest++;const b=app.querySelector('[data-a="ia-preview"]');if(b&&agendaEditable())b.disabled=false;S.assistPreview=null;document.getElementById('v4-ia-result')?.replaceChildren();}if(e.target.id==='bio-pro'){const n=document.getElementById('bio-count'),p=document.getElementById('bio-preview');if(n)n.textContent=e.target.value.length+'/900';if(p)p.textContent=e.target.value||'Sua apresentação aparecerá aqui.'}});
-app.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='v4-message'){e.preventDefault();clinicalAction('send-chat');}if(e.key==='Enter'&&!e.isComposing&&e.target.id==='v4-ia-text'){e.preventDefault();app.querySelector('[data-a="ia-preview"]')?.click();}});
+app.addEventListener('input',e=>{if(e.target.id==='v4-note')noteDraft=e.target.value;if(e.target.id==='v4-message')chatDraft=e.target.value;if(['v4-ia-text','v4-rec-text','v4-now-text','v4-week-scope'].includes(e.target.id)){assistantRequest++;clearExtraDraft();app.querySelectorAll('[data-a="ia-extra-preview"]').forEach(b=>b.disabled=!agendaEditable());const b=app.querySelector('[data-a="ia-preview"]');if(b&&agendaEditable())b.disabled=false;S.assistPreview=null;document.getElementById('v4-ia-result')?.replaceChildren();}if(e.target.id==='bio-pro'){const n=document.getElementById('bio-count'),p=document.getElementById('bio-preview');if(n)n.textContent=e.target.value.length+'/900';if(p)p.textContent=e.target.value||'Sua apresentação aparecerá aqui.'}});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='v4-message'){e.preventDefault();clinicalAction('send-chat');}if(e.key==='Enter'&&!e.isComposing&&e.target.id==='v4-ia-text'){e.preventDefault();app.querySelector('[data-a="ia-preview"]')?.click();}if(e.key==='Enter'&&!e.isComposing&&['v4-rec-text','v4-now-text'].includes(e.target.id)){e.preventDefault();app.querySelector('[data-a="ia-extra-preview"][data-v="'+(e.target.id==='v4-rec-text'?'rec':'now')+'"]')?.click();}});
+setInterval(()=>{if(!inPreview()||!S.assist)return;const list=app.querySelector('.v4-now-list');if(list)list.innerHTML=immediateStatus();},30000);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!themeChoice())applyTheme();});
 refresh();
 // Only update pending requests in foreground, never overwrite calendar/profile edits.
