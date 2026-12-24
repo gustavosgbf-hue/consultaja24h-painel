@@ -9,7 +9,7 @@ const admin=()=>typeof isAdminAtual==='function'&&isAdminAtual()&&!!getToken()&&
 let button,count,overlay,content,opened=false,isSessionAdmin=false,epoch=0,loadSeq=0;
 const labelStatus={pendente:'Pendente',em_contato:'Em contato',encerrada:'Encerrada'};
 const labelNotification={pendente:'Aviso pendente',enviada:'Aviso enviado',falha:'Falha no aviso'};
-const labelSpecialty={psiquiatria:'Psiquiatria',endocrinologia:'Endocrinologia'};
+const labelSpecialty={psiquiatria:'Psiquiatria',endocrinologia:'Endocrinologia',ginecologia:'Ginecologia e Obstetrícia'};
 const labelMode={chat:'Chat',video:'Videochamada + chat',video_chat:'Videochamada + chat'};
 async function request(path,method='GET',data){
  if(!admin())throw Error('Acesso administrativo necessário.');
