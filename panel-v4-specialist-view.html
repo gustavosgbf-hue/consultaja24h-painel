@@ -1060,7 +1060,9 @@ function adminAdicionarDisp(i){
   if(!d||!t){mostrarToast('Informe data e hora.','error');return;}
   const slot=adminSlotFromDateTime(d,t);
   m.disponibilidade=Array.isArray(m.disponibilidade)?m.disponibilidade:[];
-  if(m.disponibilidade.some(s=>s.iso===slot.iso)){mostrarToast('Horário já adicionado.','info');return;}
+  if(m.disponibilidade.length>=2000){mostrarToast('Limite de 2.000 horários. Remova os antigos antes de adicionar.','error');return;}
+  if(!slotValidoNovo(slot.iso)){mostrarToast('Escolha um horário futuro nos próximos 90 dias.','error');return;}
+  if(m.disponibilidade.some(s=>+new Date(s.iso)===+new Date(slot.iso))){mostrarToast('Horário já adicionado.','info');return;}
   m.disponibilidade.push(slot);m.disponibilidade.sort((a,b)=>new Date(a.iso)-new Date(b.iso));
   renderAdminEspecialistas();
 }
@@ -1077,7 +1079,7 @@ function adminAdicionarHojeAmanha(i){
   [hojeStr,amanhaStr].forEach(data=>{
     horariosPadrao.forEach(hora=>{
       const slot=adminSlotFromDateTime(data,hora);
-      if(!m.disponibilidade.some(s=>s.iso===slot.iso))m.disponibilidade.push(slot);
+      if(m.disponibilidade.length<2000&&slotValidoNovo(slot.iso)&&!m.disponibilidade.some(s=>+new Date(s.iso)===+new Date(slot.iso)))m.disponibilidade.push(slot);
     });
   });
   m.disponibilidade.sort((a,b)=>new Date(a.iso)-new Date(b.iso));
@@ -1364,7 +1366,9 @@ function _calAdicionarSlot(hora){
   const mesStr=String(mes+1).padStart(2,'0');
   const diaStr=String(dia).padStart(2,'0');
   const iso=`${ano}-${mesStr}-${diaStr}T${hFormatado}:00-03:00`;
-  if(disponibilidadeSlots.some(s=>s.iso===iso)){mostrarToast('Horário já adicionado.','info');return;}
+  if(!slotValidoNovo(iso)){mostrarToast('Escolha um horário futuro nos próximos 90 dias.','error');return;}
+  if(disponibilidadeSlots.length>=2000){mostrarToast('Limite de 2.000 horários. Remova os antigos antes de adicionar.','error');return;}
+  if(disponibilidadeSlots.some(s=>+new Date(s.iso)===+new Date(iso))){mostrarToast('Horário já adicionado.','info');return;}
   const d=new Date(ano,mes,dia);
   const now=new Date();const hoje=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const diff=Math.round((d-hoje)/86400000);
@@ -1383,27 +1387,25 @@ function calRemoverSlot(iso){
   renderCalSlots();
 }
 
+function slotValidoNovo(iso){
+  const t=+new Date(iso),agora=Date.now(); return Number.isFinite(t)&&t>agora&&t<=agora+90*86400000;
+}
 function normalizarDisponibilidade(arr){
   let source=arr;
-  if(typeof source==='string'){
-    try{source=JSON.parse(source);}catch(e){source=[];}
-  }
+  if(typeof source==='string'){try{source=JSON.parse(source);}catch(e){source=[];}}
   if(!Array.isArray(source))return[];
-  return source.filter(it=>it&&typeof it==='object').map(it=>{
-    const iso=String(it.iso||'').trim();
-    if(!iso)return null;
-    const d=new Date(iso);
-    const hora=String(it.hora||'').trim()||(isNaN(d.getTime())?'':`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`);
-    if(!hora)return null;
-    let dia=String(it.dia||'').trim();
-    if(!dia&&!isNaN(d.getTime())){
-      const now=new Date();const hoje=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-      const alvo=new Date(d.getFullYear(),d.getMonth(),d.getDate());
-      const diff=Math.round((alvo-hoje)/86400000);
-      dia=diff===0?'Hoje':diff===1?'Amanhã':alvo.toLocaleDateString('pt-BR',{weekday:'short'});
-    }
-    return {dia:dia||'Horário',hora,iso};
-  }).filter(Boolean).sort((a,b)=>new Date(a.iso)-new Date(b.iso));
+  const vistos=new Set(),out=[];
+  const format=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Fortaleza',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const weekday=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Fortaleza',weekday:'short'});
+  for(const item of source.slice(0,2000)){
+    const valor=typeof item==='string'?item:(item?.iso||item?.data||item?.datetime);
+    const d=new Date(valor),ts=d.getTime();if(!valor||!Number.isFinite(ts)||vistos.has(ts))continue;
+    vistos.add(ts);
+    const z=Object.fromEntries(format.formatToParts(d).map(x=>[x.type,x.value]));
+    const hora=z.hour+':'+z.minute,iso=z.year+'-'+z.month+'-'+z.day+'T'+hora+':00-03:00';
+    out.push({dia:weekday.format(d),hora,iso});
+  }
+  return out.sort((a,b)=>new Date(a.iso)-new Date(b.iso));
 }
 
 async function carregarDisponibilidade(){

@@ -4288,7 +4288,7 @@ function cjV4AtivarModo(modo){
     document.getElementById('screen-app').style.display='block';
     document.body.classList.add('app-autenticado','cj-v4-specialist-active');
     geral.hidden=true;geral.style.display='none';spec.hidden=false;
-    if(!frame.getAttribute('src'))frame.src='/panel-v4-specialist-view.html?v=2'+(adminSpec?'&admin=1':'');
+    if(!frame.getAttribute('src'))frame.src='/panel-v4-specialist-view.html?v=3'+(adminSpec?'&admin=1':'');
     let esp={};try{esp=JSON.parse(localStorage.getItem('especialista')||'{}');}catch(_){}
     document.getElementById('nav-nome').textContent=adminSpec?(medico?.nome||'Administrador'):(esp.nome||'Especialista');
     localStorage.setItem('cj_v4_ultimo_modo','especialista');
