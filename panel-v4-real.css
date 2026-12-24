@@ -354,3 +354,7 @@ body{min-height:100vh}.wrap{padding-top:22px}.side{top:18px}.v4-context{font-siz
 }
 @media(max-width:420px){.cal-head .v4-assistant-toggle{gap:6px;padding:7px 8px;max-width:53%}.cal-head .v4-assist-copy b{font-size:11px}.day-actions>.row{flex-wrap:wrap}.simple-date{gap:6px}.simple-date>span{text-align:right;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.v4-theme-toggle,.v4-assistant-toggle,.v4-assist-chevron,.v4-assistant-region,.nav button,.view-switch button,.active-consultation,.simple-days button,.v4-pref-switch,.v4-pref-switch:after,.chat-send,.chat-clip{transition:none!important;transform:none!important}}
+.v4-install-card{border-top:1px solid var(--line);margin-top:24px;padding-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.v4-install-card>div:first-child{display:flex;align-items:flex-start;gap:9px;flex:1;min-width:150px}.v4-install-card>div:first-child>.ui-icon{width:22px;height:22px;flex:none;color:var(--v4-strong)}
+.v4-install-card h3{font-size:14px;margin:0;color:var(--ink)}.v4-install-card p{font-size:12px;margin:4px 0 0;color:var(--mut)}
+#v4-install-help{flex-basis:100%;font-size:12px;color:var(--v4-subtle);line-height:1.5}#v4-install-help:empty{display:none}

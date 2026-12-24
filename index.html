@@ -4279,6 +4279,21 @@ function cjV4AtualizarSeletor(modo){
     const btn=document.getElementById(id);btn.hidden=!permitido;btn.setAttribute('aria-pressed',String(selecionado));
   }
 }
+// Reuse the one installed medical panel, never a second patient/doctor app.
+// The current root manifest and existing push-only worker remain unchanged.
+let cjV4InstallPrompt=null;
+window.addEventListener('beforeinstallprompt',event=>{
+  if(!document.body.classList.contains('cj-v4-specialist-active'))return;
+  event.preventDefault();cjV4InstallPrompt=event;
+});
+window.addEventListener('appinstalled',()=>{cjV4InstallPrompt=null;});
+window.cjV4Installed=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+window.cjV4RequestInstall=async()=>{
+  if(window.cjV4Installed())return 'installed';
+  const prompt=cjV4InstallPrompt;if(!prompt)return 'manual';
+  cjV4InstallPrompt=null;
+  try{await prompt.prompt();const choice=await prompt.userChoice;return choice?.outcome==='accepted'?'accepted':'dismissed';}catch(_){return 'manual';}
+};
 function cjV4AtivarModo(modo){
   const p=cjV4Permissoes();
   const adminSpec=modo==='especialista'&&cjV4AdminPodeAlternar();
@@ -4300,7 +4315,7 @@ function cjV4AtivarModo(modo){
     document.getElementById('screen-app').style.display='block';
     document.body.classList.add('app-autenticado','cj-v4-specialist-active');
     geral.hidden=true;geral.style.display='none';spec.hidden=false;
-    if(!frame.getAttribute('src'))frame.src='/panel-v4-real.html?v=2'+(adminSpec?'&admin=1':'');
+    if(!frame.getAttribute('src'))frame.src='/panel-v4-real.html?v=3'+(adminSpec?'&admin=1':'');
     let esp={};try{esp=JSON.parse(localStorage.getItem('especialista')||'{}');}catch(_){}
     document.getElementById('nav-nome').textContent=adminSpec?(medico?.nome||'Administrador'):(esp.nome||'Especialista');
     localStorage.setItem('cj_v4_ultimo_modo','especialista');
