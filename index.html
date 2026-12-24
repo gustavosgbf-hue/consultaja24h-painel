@@ -3114,9 +3114,9 @@ const crm=prompt('CRM confirmado no CFM/CRM:',String(med.crm||'').trim());if(!cr
 const uf=prompt('UF do CRM confirmado:',String(med.uf||'').trim().toUpperCase());if(!uf?.trim())return;
 const rqe=prompt('RQE que você conferiu no cadastro oficial do CFM/CRM (somente números):', '');if(!rqe?.trim())return;
 if(!/^\d+$/.test(crm.trim())||!/^\d+$/.test(rqe.trim())||!(/^[A-Z]{2}$/).test(uf.trim().toUpperCase())){mostrarToast('Informe CRM e RQE apenas com números e UF com duas letras.','error');return;}
-if(!confirm('Confirmo que conferi a identidade, CRM, UF e RQE na fonte oficial. Vincular somente ao V4, sem plantão geral, agenda pública ou cobrança agora?'))return;
+if(!confirm('Confirmo contrato assinado e identidade, CRM, UF e RQE na fonte oficial. Vincular somente ao V4, sem plantão geral, agenda pública ou cobrança agora?'))return;
 btn.textContent='Vinculando...';
-const d=await apiFetch(`/api/admin/medico/${id}/v4-vincular-especialista`,{method:'PATCH',_admin:true,json:{especialidade:especialidade.trim().toLowerCase(),crm:crm.trim(),uf:uf.trim().toUpperCase(),rqe:rqe.trim(),confirmado_cfm:true}});
+const d=await apiFetch(`/api/admin/medico/${id}/v4-vincular-especialista`,{method:'PATCH',_admin:true,json:{especialidade:especialidade.trim().toLowerCase(),crm:crm.trim(),uf:uf.trim().toUpperCase(),rqe:rqe.trim(),confirmado_cfm:true,contrato_assinado:true}});
 if(!d.ok){mostrarToast('Não foi possível vincular ao V4.','error');return;}
 await carregarMedicosPendentes();
 mostrarToast('Cadastro vinculado ao V4; plantão e publicação não alterados.','success');

@@ -12,6 +12,6 @@ vm.runInNewContext(source,context);
  admin=true;await context.vincularMedicoEspecialistaV4(1,btn);assert.equal(calls.length,1);assert.equal(btn.disabled,false);
  enabled=true;prompts=['psiquiatria','12345','MA','67890'];await context.vincularMedicoEspecialistaV4(1,btn);assert.equal(calls.length,2);
  confirmation=true;prompts=['psiquiatria','12345','MA','67890'];await context.vincularMedicoEspecialistaV4(1,btn);assert.equal(calls.length,4);assert.equal(reloads,1);
- assert.equal(calls[3].path,'/api/admin/medico/1/v4-vincular-especialista');assert.equal(calls[3].options.json.confirmado_cfm,true);assert.equal(calls[3].options.json.rqe,'67890');assert(!('manter_medico_ativo' in calls[3].options.json));
+ assert.equal(calls[3].path,'/api/admin/medico/1/v4-vincular-especialista');assert.equal(calls[3].options.json.confirmado_cfm,true);assert.equal(calls[3].options.json.contrato_assinado,true);assert.equal(calls[3].options.json.rqe,'67890');assert(!('manter_medico_ativo' in calls[3].options.json));
  console.log('V4 onboarding guard mock tests passed.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
