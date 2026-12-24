@@ -1,0 +1,61 @@
+/* Camada de movimento e vidro do painel do especialista. Só estilo: nenhuma regra de negócio. */
+:root{--px-ease:cubic-bezier(.22,1,.36,1);--px-spring:cubic-bezier(.34,1.42,.64,1)}
+
+/* Indicador que desliza entre as opções (abas, Simples/Semana/Mês, dias, modalidades). */
+.px-g{position:relative;isolation:isolate}
+.px-g>.px-pill{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:14px;background:var(--v4-secondary,#e5eee5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 6px 16px -10px rgba(19,74,52,.45);
+  transition:transform .46s var(--px-spring),width .46s var(--px-spring),height .46s var(--px-spring),opacity .2s ease;will-change:transform,width}
+html[data-v4-theme=dark] .px-g>.px-pill{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 18px -10px rgba(0,0,0,.6)}
+.px-g>.px-pill.px-now{transition:none}
+.px-g>:not(.px-pill){position:relative;z-index:1}
+.px-g>.on{background:transparent!important;box-shadow:none!important}
+.view-switch.px-g>.px-pill{border-radius:10px}
+.simple-days.px-g>.px-pill{border-radius:16px;border:1.5px solid var(--v4-strong,#175b42);background:var(--v4-secondary,#e5eee5)}
+.simple-days.px-g>.on{border-color:transparent!important}
+
+/* Troca de aba: conteúdo entra deslizando, cartões em cascata. */
+@keyframes px-in-r{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes px-in-l{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@keyframes px-rise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes px-fade{from{opacity:0}to{opacity:1}}
+.px-enter-r{animation:px-in-r .42s var(--px-ease) both}
+.px-enter-l{animation:px-in-l .42s var(--px-ease) both}
+.px-stagger>*{animation:px-rise .5s var(--px-ease) both;animation-delay:calc(var(--px-i,0)*45ms)}
+.px-soft{animation:px-fade .28s ease both}
+
+/* Vidro líquido: cabeçalho e barra de abas translúcidos, brilho fino na borda dos cartões. */
+.pagehead{position:sticky;top:0;z-index:20;margin-left:-6px;margin-right:-6px;padding:10px 6px;border-radius:18px;
+  transition:background .3s ease,box-shadow .3s ease,backdrop-filter .3s ease}
+.pagehead.px-stuck{background:color-mix(in srgb,var(--v4-glass,#f4f7f3) 78%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:0 10px 24px -18px rgba(19,74,52,.5),inset 0 -1px 0 rgba(23,91,66,.08)}
+.pagehead h1{transition:font-size .3s var(--px-ease),letter-spacing .3s var(--px-ease)}
+.pagehead.px-stuck h1{font-size:1.35em}
+.card{position:relative;transition:transform .35s var(--px-ease),box-shadow .35s var(--px-ease)}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,0) 38%);opacity:.55;mix-blend-mode:soft-light}
+html[data-v4-theme=dark] .card::before{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%);mix-blend-mode:normal;opacity:1}
+@media(hover:hover){.card:hover{transform:translateY(-2px);box-shadow:0 18px 34px -24px rgba(19,74,52,.45)}}
+@media(max-width:860px){
+  .side .nav{border-radius:24px!important;margin:0 10px calc(10px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--v4-glass,#f4f7f3) 72%,transparent)!important;
+    box-shadow:0 18px 40px -18px rgba(10,40,28,.45),inset 0 1px 0 rgba(255,255,255,.55)!important;border:1px solid rgba(23,91,66,.08)}
+  html[data-v4-theme=dark] .side .nav{box-shadow:0 18px 40px -18px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.06)}
+  .nav.px-g>.px-pill{border-radius:16px}
+}
+
+/* Toque com resposta: botões afundam e voltam com mola. */
+.btn,.nav button,.view-switch button,.simple-days button,[data-a]{transition:transform .32s var(--px-spring),background .25s ease,color .25s ease,border-color .25s ease,box-shadow .25s ease}
+.btn:active,.nav button:active,.view-switch button:active,.simple-days button:active,button[data-a]:active{transform:scale(.955)}
+.simple-days button.on b{display:inline-block;animation:px-pop .45s var(--px-spring)}
+@keyframes px-pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+/* Menus e avisos surgem com mola em vez de aparecer de uma vez. */
+.v4-bell-menu:not([hidden]),.v4-assist-inner,.v4-toast,#toast-host>*{animation:px-rise .38s var(--px-spring) both}
+.day-item{transition:background .25s ease}
+.simple-list .day-item{animation:px-rise .42s var(--px-ease) both;animation-delay:calc(var(--px-i,0)*28ms)}
+
+@media(prefers-reduced-motion:reduce){
+  .px-g>.px-pill,.pagehead,.card{transition:none!important}
+  .px-enter-r,.px-enter-l,.px-stagger>*,.px-soft,.simple-list .day-item,.simple-days button.on b,.v4-bell-menu,.v4-assist-inner,.v4-toast,#toast-host>*{animation:none!important}
+}
