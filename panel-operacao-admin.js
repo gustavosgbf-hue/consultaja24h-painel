@@ -142,6 +142,32 @@ function mapaCalor(m){
  return w;
 }
 
+/* Aquisição Meta por plataforma: comprovada, provável, desconhecida. Carrega à parte; se a rota não existir, avisa e segue. */
+function cardMeta(de,ate){
+ const c=card('Aquisição Meta por plataforma','Pagamentos ligados a anúncios da Meta, por nível de evidência');
+ const alvo=novo('div');alvo.appendChild(novo('p','cj-fin-empty','Cruzando anúncios e pagamentos…'));c.appendChild(alvo);
+ const meu=nonce;
+ const fn=window.cjMetaAquisicaoFonte||((d,a)=>window.apiFetch('/api/admin/meta/aquisicao?de='+encodeURIComponent(d)+'&ate='+encodeURIComponent(a)));
+ Promise.resolve().then(()=>fn(de,ate)).then(r=>{
+  if(meu!==nonce)return;alvo.textContent='';
+  if(!r||r.ok!==true){alvo.appendChild(novo('p','cj-fin-empty','Atribuição Meta ainda não disponível.'));return;}
+  const P=r.plataformas,niv=[['comprovada','Comprovada'],['provavel','Provável'],['organico_instagram','Instagram orgânico'],['desconhecida','Desconhecida']];
+  const nomes={android:'Android',ios:'iOS',web:'Web'};
+  const linhas=[];
+  Object.keys(nomes).forEach(pl=>{const x=P[pl];if(!x)return;niv.forEach(([k,rot],i)=>{const v=x[k];if(!v)return;if((k==='organico_instagram'||k==='provavel')&&!v.pagamentos)return;
+   linhas.push([i?'':nomes[pl],rot,int(v.novos_todos),int(v.recorrentes),int(v.renovacoes),brl0(v.receita_centavos),i?'':(x.gasto_meta_centavos?brl0(x.gasto_meta_centavos):'–'),i?'':(x.cac_comprovado_centavos?brl0(x.cac_comprovado_centavos):'–')]);});});
+  alvo.appendChild(tabela(['Plataforma','Atribuição','Pacientes novos','Recorrentes','Renovações','Receita recebida','Gasto Meta','CAC comprovado'],linhas,[null,null,'num','num','num','num','num','num']));
+  const camp=(r.campanhas||[]).filter(x=>x.nivel==='comprovada'&&(x.pagamentos||x.instalacoes));
+  if(camp.length){c.appendChild(novo('h4','cj-op-sub','Campanhas com evidência comprovada'));
+   c.appendChild(tabela(['Plataforma','Campanha','Instalações','Iniciaram','Pacientes novos','Receita','Gasto','CAC'],camp.map(x=>[nomes[x.plataforma]||x.plataforma,x.campanha,x.instalacoes===undefined?'–':int(x.instalacoes),x.iniciaram_atendimento===undefined?'–':int(x.iniciaram_atendimento),int(x.novos_todos),brl0(x.receita_centavos),x.gasto_centavos?brl0(x.gasto_centavos):'–',x.cac_novo_centavos?brl0(x.cac_novo_centavos):'–']),[null,null,'num','num','num','num','num','num']));}
+  const s=r.situacao||{};const av=[];
+  if(!s.atribuicoes_decifradas)av.push('Instalações Android ainda não decifradas: a campanha aparece como "não decifrada".');
+  if(!s.gasto_registrado)av.push('Gasto Meta ainda não registrado no sistema: CAC indisponível.');
+  av.concat(r.metodologia||[]).forEach(t=>c.appendChild(novo('p','cj-op-info',t)));
+ }).catch(()=>{if(meu!==nonce)return;alvo.textContent='';alvo.appendChild(novo('p','cj-fin-empty','Atribuição Meta ainda não disponível.'));});
+ return c;
+}
+
 function render(d){
  corpo.textContent='';const T=d.total,A=d.anterior,S=d.serie,g=d.periodo.granularidade;
  const rot=S.map(x=>rotulo(x.periodo,g));
@@ -164,6 +190,7 @@ function render(d){
  const c1=card('Aquisição','Consultas de pacientes novos e de recorrentes, sem renovações');
  c1.appendChild(grafico({rotulos:rot,periodos:per,series:[{nome:'Novos',valores:col('novos'),cls:'s1'},{nome:'Recorrentes',valores:col('recorrentes'),cls:'s2 tracejada'}]}));
  corpo.appendChild(c1);
+ corpo.appendChild(cardMeta(inDe.value,inAte.value));
 
  const c2=card('Consultas por médico','Agrupado pelo cadastro do médico. Renovações em coluna própria.');
  const C=d.concentracao;
