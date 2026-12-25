@@ -1,0 +1,49 @@
+/* Operação (admin). Reaproveita a base visual do Financeiro (cj-fin-*) e acrescenta gráficos. */
+html[data-theme] .cj-op-modal{position:relative}
+html[data-theme] .cj-op-gran{margin-left:4px}
+html[data-theme] .cj-op-card h3{margin:0;font-size:.95rem;color:var(--cj-text);letter-spacing:-.02em}
+html[data-theme] .cj-op-sub{margin:3px 0 10px;font-size:.74rem;color:var(--cj-text-3)}
+html[data-theme] .cj-op-info{margin:0 0 10px;font-size:.78rem;color:var(--cj-text-2);line-height:1.5}
+html[data-theme] .cj-op-bom{color:var(--cj-accent)!important}
+html[data-theme] .cj-op-ruim{color:var(--cj-danger)!important}
+html[data-theme] .cj-op-chart{width:100%}
+html[data-theme] .cj-op-svg{width:100%;height:auto;display:block;overflow:visible}
+html[data-theme] .cj-op-grid{stroke:var(--cj-border);stroke-width:1}
+html[data-theme] .cj-op-eixo{fill:var(--cj-text-3);font-size:10px;font-family:inherit;font-variant-numeric:tabular-nums}
+html[data-theme] .cj-op-linha{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+html[data-theme] .cj-op-linha.tracejada{stroke-dasharray:5 4}
+html[data-theme] .cj-op-ponto{stroke:var(--cj-surface);stroke-width:1.5}
+html[data-theme] .cj-op-hit{fill:transparent;cursor:crosshair}
+html[data-theme] .cj-op-hit:hover{fill:var(--cj-hover,rgba(127,127,127,.06))}
+html[data-theme] .cj-op-linha.s1{stroke:var(--cj-accent)} html[data-theme] .cj-op-ponto.s1,html[data-theme] .cj-op-bar.s1{fill:var(--cj-accent)}
+html[data-theme] .cj-op-linha.s2{stroke:var(--cj-info)} html[data-theme] .cj-op-ponto.s2,html[data-theme] .cj-op-bar.s2{fill:var(--cj-info)}
+html[data-theme] .cj-op-bar.s3{fill:var(--cj-text-4)}
+html[data-theme] .cj-op-legenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;font-size:.74rem;color:var(--cj-text-2)}
+html[data-theme] .cj-op-leg{display:inline-flex;align-items:center;gap:6px}
+html[data-theme] .cj-op-sw{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--cj-text-4)}
+html[data-theme] .cj-op-sw.s1{background:var(--cj-accent)} html[data-theme] .cj-op-sw.s2{background:var(--cj-info)}
+html[data-theme] .cj-op-sw.tracejada{background:repeating-linear-gradient(90deg,var(--cj-info) 0 4px,transparent 4px 7px)}
+html[data-theme] .cj-op-tip{position:absolute;z-index:5;pointer-events:none;min-width:150px;padding:8px 10px;border-radius:10px;background:var(--cj-surface);border:1px solid var(--cj-border-2,var(--cj-border));box-shadow:var(--cj-shadow-lg,0 10px 30px rgba(0,0,0,.18));font-size:.74rem;color:var(--cj-text-2)}
+html[data-theme] .cj-op-tip div{display:flex;justify-content:space-between;gap:14px}
+html[data-theme] .cj-op-tip div:first-child{color:var(--cj-text);font-weight:750;margin-bottom:3px}
+html[data-theme] .cj-op-tip b{color:var(--cj-text);font-variant-numeric:tabular-nums}
+html[data-theme] .cj-op-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+html[data-theme] .cj-op-mini div{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:11px;background:var(--cj-surface-2)}
+html[data-theme] .cj-op-mini span{font-size:.7rem;color:var(--cj-text-3)}
+html[data-theme] .cj-op-mini b{font-size:.98rem;color:var(--cj-text);font-variant-numeric:tabular-nums}
+html[data-theme] .cj-op-tabela-wrap{overflow-x:auto;margin-top:8px}
+html[data-theme] .cj-op-tabela{width:100%;border-collapse:collapse;font-size:.76rem;color:var(--cj-text-2)}
+html[data-theme] .cj-op-tabela th{text-align:left;font-weight:750;color:var(--cj-text-3);padding:6px 8px;border-bottom:1px solid var(--cj-border);white-space:nowrap}
+html[data-theme] .cj-op-tabela td{padding:7px 8px;border-bottom:1px solid var(--cj-border);white-space:nowrap}
+html[data-theme] .cj-op-tabela td:first-child{color:var(--cj-text);font-weight:650;white-space:normal;min-width:150px}
+html[data-theme] .cj-op-tabela .num{text-align:right;font-variant-numeric:tabular-nums}
+html[data-theme] .cj-op-part{display:flex;align-items:center;gap:7px;min-width:120px}
+html[data-theme] .cj-op-part i{display:block;height:6px;border-radius:3px;background:var(--cj-accent);flex:none}
+html[data-theme] .cj-op-part span{font-variant-numeric:tabular-nums}
+html[data-theme] .cj-op-calor{display:grid;gap:3px;overflow-x:auto}
+html[data-theme] .cj-op-calor-linha{display:grid;grid-template-columns:34px repeat(24,minmax(14px,1fr));gap:3px;align-items:center}
+html[data-theme] .cj-op-calor-dia{font-size:.7rem;color:var(--cj-text-3)}
+html[data-theme] .cj-op-calor-h{font-size:.62rem;color:var(--cj-text-4);text-align:center}
+html[data-theme] .cj-op-calor-c{height:18px;border-radius:4px;background:color-mix(in srgb,var(--cj-accent) calc(var(--a)*100%),var(--cj-surface-2))}
+html[data-theme] .cj-op-avisos{margin:6px 0 0;padding-left:18px;font-size:.74rem;color:var(--cj-text-3);line-height:1.6}
+@media (prefers-reduced-motion:reduce){html[data-theme] .cj-op-hit:hover{fill:transparent}}
