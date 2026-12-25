@@ -144,6 +144,7 @@ function mapaCalor(m){
 
 /* Aquisição Meta por plataforma: comprovada, provável, desconhecida. Carrega à parte; se a rota não existir, avisa e segue. */
 function cardMeta(de,ate){
+ const dinheiro=v=>v==null?'–':(Number(v)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  const c=card('Aquisição Meta por plataforma','Origem da aquisição e pagamentos confirmados, sem duplicidade');
  const alvo=novo('div');alvo.appendChild(novo('p','cj-fin-empty','Cruzando anúncios e pagamentos…'));c.appendChild(alvo);
  const meu=nonce;
@@ -151,21 +152,21 @@ function cardMeta(de,ate){
  Promise.resolve().then(()=>fn(de,ate)).then(r=>{
   if(meu!==nonce)return;alvo.textContent='';
   if(!r||r.ok!==true){alvo.appendChild(novo('p','cj-fin-empty','Atribuição Meta ainda não disponível.'));return;}
-  const P=r.plataformas,niv=[['comprovada','Comprovada'],['provavel','Provável'],['organico_instagram','Instagram orgânico'],['desconhecida','Desconhecida']];
+  const P=r.plataformas,niv=[['comprovada','Comprovada'],['provavel','Provável'],['organico_instagram','Meta orgânico'],['desconhecida','Desconhecida']];
   const nomes={android:'Android',ios:'iOS',web:'Web',app_desconhecido:'App sem identificação'};
   const linhas=[];
   Object.keys(nomes).forEach(pl=>{const x=P[pl];if(!x)return;niv.forEach(([k,rot],i)=>{const v=x[k];if(!v)return;if((k==='organico_instagram'||k==='provavel')&&!v.pagamentos)return;
-   linhas.push([i?'':nomes[pl],rot,int(v.pagamentos),int(v.novos_todos),int(v.recorrentes),int(v.renovacoes),brl0(v.receita_centavos),i?'':(x.gasto_meta_centavos?brl0(x.gasto_meta_centavos):'–'),i?'':(x.cac_comprovado_centavos?brl0(x.cac_comprovado_centavos):'–')]);});});
+   linhas.push([i?'':nomes[pl],rot,int(v.pagamentos),int(v.novos_todos),int(v.recorrentes),int(v.renovacoes),dinheiro(v.receita_centavos),i?'':(x.gasto_meta_centavos?dinheiro(x.gasto_meta_centavos):'–'),i?'':(x.cac_comprovado_centavos?dinheiro(x.cac_comprovado_centavos):'–')]);});});
   alvo.appendChild(tabela(['Aquisição','Atribuição','Pagamentos','Novos','Recorrentes (consultas)','Renovações','Receita','Gasto Meta','Custo/novo pag.'],linhas,[null,null,'num','num','num','num','num','num','num']));
   const camp=(r.campanhas||[]).filter(x=>x.nivel==='comprovada'&&(x.pagamentos||x.instalacoes));
   if(camp.length){c.appendChild(novo('h4','cj-op-sub','Campanhas com evidência comprovada'));
-   c.appendChild(tabela(['Aquisição','Campanha','Instalações no período','Inícios da coorte','Novos pagamentos','Receita','Gasto','Custo/novo pag.'],camp.map(x=>[nomes[x.plataforma]||x.plataforma,x.campanha,x.instalacoes===undefined?'–':int(x.instalacoes),x.iniciaram_atendimento===undefined?'–':int(x.iniciaram_atendimento),int(x.novos_todos),brl0(x.receita_centavos),x.gasto_centavos?brl0(x.gasto_centavos):'–',x.cac_novo_centavos?brl0(x.cac_novo_centavos):'–']),[null,null,'num','num','num','num','num','num']));}
+   c.appendChild(tabela(['Aquisição','Campanha','Instalações no período','Inícios da coorte','Novos pagamentos','Receita','Gasto','Custo/novo pag.'],camp.map(x=>[nomes[x.plataforma]||x.plataforma,x.campanha,x.instalacoes===undefined?'–':int(x.instalacoes),x.iniciaram_atendimento===undefined?'–':int(x.iniciaram_atendimento),int(x.novos_todos),dinheiro(x.receita_centavos),x.gasto_centavos?dinheiro(x.gasto_centavos):'–',x.cac_novo_centavos?dinheiro(x.cac_novo_centavos):'–']),[null,null,'num','num','num','num','num','num']));}
   const ads=(r.anuncios||[]).filter(x=>x.pagamentos||x.instalacoes);
   if(ads.length){c.appendChild(novo('h4','cj-op-sub','Android por anúncio'));
-   c.appendChild(tabela(['Anúncio','Campanha','Instalações','Inícios da coorte','Pagamentos','Novos','Receita','Gasto'],ads.map(x=>[x.anuncio,x.campanha,int(x.instalacoes),int(x.iniciaram_atendimento),int(x.pagamentos),int(x.novos_todos),brl0(x.receita_centavos),x.gasto_centavos==null?'–':brl0(x.gasto_centavos)]),[null,null,'num','num','num','num','num','num']));}
+   c.appendChild(tabela(['Anúncio','Campanha','Instalações','Inícios da coorte','Pagamentos','Novos','Receita','Gasto'],ads.map(x=>[x.anuncio,x.campanha,int(x.instalacoes),int(x.iniciaram_atendimento),int(x.pagamentos),int(x.novos_todos),dinheiro(x.receita_centavos),x.gasto_centavos==null?'–':dinheiro(x.gasto_centavos)]),[null,null,'num','num','num','num','num','num']));}
   const superf=r.superficies_pagamento||[];
   if(superf.length){c.appendChild(novo('h4','cj-op-sub','Onde o pagamento foi concluído'));
-   c.appendChild(tabela(['Plataforma','Pagamentos','Novos','Renovações','Receita'],superf.map(x=>[nomes[x.plataforma]||x.plataforma,int(x.pagamentos),int(x.novos_todos),int(x.renovacoes),brl0(x.receita_centavos)]),[null,'num','num','num','num']));}
+   c.appendChild(tabela(['Plataforma','Pagamentos','Novos','Renovações','Receita'],superf.map(x=>[nomes[x.plataforma]||x.plataforma,int(x.pagamentos),int(x.novos_todos),int(x.renovacoes),dinheiro(x.receita_centavos)]),[null,'num','num','num','num']));}
   const s=r.situacao||{};const av=[];
   if(!s.atribuicoes_decifradas)av.push('Instalações Android ainda não decifradas: a campanha aparece como "não decifrada".');
   if(!s.gasto_completo)av.push('Gasto Meta incompleto ('+(s.dias_gasto||0)+'/'+(s.dias_periodo||0)+' dias fechados): custo por pagamento novo indisponível.');
