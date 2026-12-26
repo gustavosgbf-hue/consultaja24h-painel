@@ -98,6 +98,10 @@
   }
   function atend(n) { return n + (n === 1 ? ' atendimento' : ' atendimentos'); }
   function inteiro(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 0; }
+  function repasseRegistrado(q) { return !!(q && q.registrado_pago && inteiro(q.valor_registrado_centavos) && inteiro(q.atendimentos_registrados)); }
+  function valorQuinzena(q) { return repasseRegistrado(q) ? q.valor_registrado_centavos : q.valor_centavos; }
+  function contagemQuinzena(q) { return repasseRegistrado(q) ? q.atendimentos_registrados : q.atendimentos; }
+
   var ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
   // "Hoje" no fuso America/Fortaleza (UTC-3, sem horário de verão) em AAAA-MM-DD.
   function hojeFortaleza(agora) {
@@ -254,7 +258,7 @@
       var hoje=ISO_RE.test(d.hoje.data||'')?d.hoje.data:hojeFortaleza();
       var atual=d.quinzena_atual || d.quinzenas.find(function(q){ return q.inicio<=hoje&&hoje<=q.fim; }) || null;
       var periodo=atual || d.quinzenas[0] || null;
-      var valor=periodo ? periodo.valor_centavos : 0;
+      var valor=periodo ? valorQuinzena(periodo) : 0;
       // Barra = SOMENTE dias transcorridos da quinzena. Nunca simula meta financeira,
       // produtividade ou percentual de repasse.
       var totalDias=periodo ? diasEntre(periodo.inicio,periodo.fim)+1 : 0;
@@ -262,8 +266,10 @@
       var andamento=totalDias ? diaAtual/totalDias : 0;
       var resumo=el('section','cj-fin-summary');
       resumo.setAttribute('aria-label','Resumo de ganhos da quinzena');
-      resumo.appendChild(el('span','cj-fin-kicker',periodo?'Quinzena '+dataBR(periodo.inicio).slice(0,5)+' a '+dataBR(periodo.fim).slice(0,5)+' · estimativa':'Quinzena atual · estimativa'));
+      resumo.appendChild(el('span','cj-fin-kicker',periodo?'Quinzena '+dataBR(periodo.inicio).slice(0,5)+' a '+dataBR(periodo.fim).slice(0,5)+(repasseRegistrado(periodo)?' · pago':' · estimativa'):'Quinzena atual · estimativa'));
       resumo.appendChild(el('strong','cj-fin-main',brl(valor)));
+      var contagem=periodo?contagemQuinzena(periodo):0;
+      resumo.appendChild(el('span','cj-fin-sub cj-fin-count',atend(contagem)+' '+(repasseRegistrado(periodo)?'no repasse':(contagem===1?'contabilizado':'contabilizados')+' na quinzena')));
       var pg=(periodo&&periodo.data_pagamento)||(d.pagamento&&d.pagamento.data_prevista)||null;
       var repasse=el('div','cj-fin-repasse');
       if(periodo&&periodo.registrado_pago){
@@ -293,7 +299,7 @@
       }
       resumo.appendChild(el('span','cj-fin-sub','Hoje: '+atend(d.hoje.atendimentos)+' · '+brl(d.hoje.valor_centavos)));
       corpo.appendChild(resumo);
-      var aviso=el('div','cj-fin-footer','Valores estimados · datas sujeitas a feriados locais');
+      var aviso=el('div','cj-fin-footer','Quinzenas em aberto: valores estimados · datas sujeitas a feriados locais');
       corpo.appendChild(aviso);
       if(d.quinzenas.length>1){
         var details=el('details','cj-fin-history');
@@ -301,8 +307,11 @@
         var ul=el('div','cj-fin-history-list');
         d.quinzenas.filter(function(q){return !periodo||q.id!==periodo.id;}).forEach(function(q){
           var linha=el('div','cj-fin-history-item');
-          linha.appendChild(el('span',null,dataBR(q.inicio).slice(0,5)+'–'+dataBR(q.fim).slice(0,5)));
-          linha.appendChild(el('strong',null,brl(q.valor_centavos)));
+          var info=el('div','cj-fin-history-info');
+          info.appendChild(el('span',null,dataBR(q.inicio).slice(0,5)+'–'+dataBR(q.fim).slice(0,5)));
+          info.appendChild(el('small','cj-fin-history-meta',atend(contagemQuinzena(q))+' · '+(repasseRegistrado(q)?'Pago':q.registrado_pago?'Registro de pagamento · estimativa':'Estimativa')));
+          linha.appendChild(info);
+          linha.appendChild(el('strong',null,brl(valorQuinzena(q))));
           ul.appendChild(linha);
         });
         details.appendChild(ul);corpo.appendChild(details);
