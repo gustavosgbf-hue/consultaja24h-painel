@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync(require.resolve('../panel-v4-specialist-view.html'),'utf8');
+const source=html.slice(html.indexOf('async function adminCriarEspecialista('),html.indexOf('async function adminSalvarEspecialista('));
+let admin=false,confirmed=false,calls=[],toasts=[],fields={nome:'Pessoa Fictícia','nome-exibicao':'Dr Teste',email:'medico@example.invalid',especialidade:'psiquiatria',crm:'12345',rqe:'54321',uf:'MA'};
+const elems={};for(const [key,value] of Object.entries(fields))elems['admin-new-'+key]={value};
+let ctx={get isAdmin(){return admin},document:{getElementById:id=>elems[id]},confirm:()=>confirmed,mostrarToast:(a,b)=>toasts.push([a,b]),adminFetch:async(path,options)=>{calls.push({path,options});return{ok:true,convite:'enviado'}},carregarEspecialistasAdmin:async()=>{}};
+vm.runInNewContext(source,ctx);
+(async()=>{const btn={disabled:false};
+ await ctx.adminCriarEspecialista(btn);assert.equal(calls.length,0);
+ admin=true;await ctx.adminCriarEspecialista(btn);assert.equal(calls.length,0);
+ confirmed=true;await ctx.adminCriarEspecialista(btn);assert.equal(calls.length,1);
+ assert.equal(calls[0].path,'/api/admin/especialistas/v4-convidar');
+ assert.equal(calls[0].options.json.confirmado_cfm,true);
+ assert.equal(calls[0].options.json.contrato_assinado,true);
+ assert.equal(calls[0].options.json.rqe,'54321');assert.equal(btn.disabled,false);assert.equal(elems['admin-new-email'].value,'');
+ console.log('V4_ADMIN_INVITE_OK');
+})().catch(e=>{console.error(e);process.exitCode=1});

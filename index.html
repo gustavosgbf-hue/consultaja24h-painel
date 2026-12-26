@@ -28,6 +28,8 @@
 <script src="/panel-ui-v16.js?v=2" defer></script>
 <script src="/panel-notify-v1.js?v=1" defer></script>
 <script src="/panel-repasses-admin.js?v=1" defer></script>
+<link rel="stylesheet" href="/panel-solicitacoes-especialistas.css?v=1">
+<script src="/panel-solicitacoes-especialistas.js?v=2" defer></script>
 <script src="/panel-financeiro-admin.js?v=2" defer></script>
 <script src="/panel-autopilot-admin.js?v=5" defer></script>
 <script src="/panel-readability-v1.js?v=2" defer></script>
@@ -943,9 +945,27 @@ if (!email || !senha) {
 err.style.display = 'none'; btn.disabled = true; btn.textContent = 'Entrando...';
 try {
   console.log('[LOGIN] Enviando para API:', API + '/api/medico/login');
-  const res = await fetch(`${API}/api/medico/painel-unificado/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email,senha}) });
+  const opts={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,senha})};
+  let res;
+  try{res=await fetch(`${API}/api/medico/painel-unificado/login`,opts);}catch(_){res=null;}
+  // Rollback/temporary unavailable: preserve existing generalist login, never bypass a credential rejection.
+  if(!res||[404,502,503,504].includes(res.status)){
+    res=await fetch(`${API}/api/medico/login`,opts);
+    const legacy=await safeJson(res);
+    if(res.ok&&legacy.ok&&legacy.token&&legacy.medico)legacy.modalidades={generalista:true,especialista:false};
+    console.log('[LOGIN] Resposta HTTP:',res.status);
+    return concluirLoginV4(res,legacy,err);
+  }
   console.log('[LOGIN] Resposta HTTP:', res.status);
   const data = await safeJson(res);
+  concluirLoginV4(res,data,err);
+} catch(e) {
+  console.error('[LOGIN] Erro inesperado:', e);
+  err.textContent = 'Erro de conexao: ' + e.message;
+  err.style.display='block';
+} finally { btn.disabled=false; btn.textContent='Entrar no painel'; }
+}
+function concluirLoginV4(res,data,err) {
   console.log('[LOGIN] Dados recebidos:', data?.ok, 'medico:', data?.medico?.nome);
   if (!res.ok || !data.ok) {
     console.warn('[LOGIN] Falhou:', data?.error);
@@ -975,11 +995,6 @@ try {
   if (data.precisa_trocar_senha) {
     setTimeout(()=>{ document.getElementById('trocar-overlay').classList.add('open'); }, 300);
   }
-} catch(e) {
-  console.error('[LOGIN] Erro inesperado:', e);
-  err.textContent = 'Erro de conexao: ' + e.message;
-  err.style.display='block';
-} finally { btn.disabled=false; btn.textContent='Entrar no painel'; }
 }
 document.getElementById('btn-login').addEventListener('click', fazerLogin);
 document.getElementById('inp-senha').addEventListener('keydown', e => { if(e.key==='Enter') fazerLogin(); });
@@ -4227,6 +4242,8 @@ function cjV4Permissoes(){
 function cjV4DefinirSessao(d){
   const modoAnterior=localStorage.getItem('cj_v4_ultimo_modo');
   cjV4LimparSessao();
+  // Never carry a prior doctor's or administrator's generalist token into a specialist-only login.
+  localStorage.removeItem('token');localStorage.removeItem('medico');sessionStorage.removeItem('adminPwd');
   if(modoAnterior)localStorage.setItem('cj_v4_ultimo_modo',modoAnterior);
   localStorage.setItem('cj_v4_modalidades',JSON.stringify(d.modalidades));
   if(d.modalidades.generalista && d.token && d.medico){localStorage.setItem('token',d.token);localStorage.setItem('medico',JSON.stringify(d.medico));}
