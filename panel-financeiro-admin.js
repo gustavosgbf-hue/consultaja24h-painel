@@ -193,7 +193,7 @@ function cardGooglePalavras(){
   const decimal=n=>Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
   function tabela(){
    area.textContent='';botoes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.nivel===nivel)));
-   const rows=d.niveis?.[nivel]||[];if(!rows.length){area.appendChild(novo('p','cj-fin-empty','Nenhum registro disponível nesta visão.'));return}
+   const rows=(d.niveis?.[nivel]||[]).filter(r=>Number(r.gasto_centavos)>0||Number(r.cliques)>0||Number(r.conversoes_google)>0||r.pagamentos_atribuidos==null||Number(r.pagamentos_atribuidos)>0);if(!rows.length){area.appendChild(novo('p','cj-fin-empty','Nenhum registro disponível nesta visão.'));return}
    const wrap=novo('div','cj-fin-tabela-wrap'),table=novo('table','cj-fin-tabela'),thead=novo('thead'),trh=novo('tr');
    ['Anúncio','Gasto','Cliques','Conv. Google','Compras atribuídas','CPA interno','Margem estimada','Resultado observado'].forEach(label=>{const th=novo('th',null,label);th.scope='col';trh.appendChild(th);});
    thead.appendChild(trh);table.appendChild(thead);const body=novo('tbody');
@@ -203,7 +203,7 @@ function cardGooglePalavras(){
     const details=nivel==='palavra'?[r.campanha,r.grupo,r.tipo_correspondencia].filter(Boolean):nivel==='grupo'?[r.campanha]:[];
     if(details.length)name.appendChild(novo('small','cj-fin-muted',' '+details.join(' · ')));
     tr.appendChild(name);
-    const cells=[brl(r.gasto_centavos),int(r.cliques),decimal(r.conversoes_google),r.pagamentos_atribuidos==null?'<5':int(r.pagamentos_atribuidos),brl(r.custo_por_pagamento_centavos),range(r.margem_min_centavos,r.margem_max_centavos),range(r.resultado_min_centavos,r.resultado_max_centavos)];
+    const cells=[brl(r.gasto_centavos),int(r.cliques),decimal(r.conversoes_google),r.pagamentos_atribuidos==null?'<5':int(r.pagamentos_atribuidos),brl(r.custo_por_pagamento_centavos),range(r.margem_min_centavos,r.margem_max_centavos)+(r.margem_min_centavos!=null&&r.estimaveis!=null&&r.estimaveis!==r.pagamentos_atribuidos?' ('+int(r.estimaveis)+'/'+int(r.pagamentos_atribuidos)+')':''),range(r.resultado_min_centavos,r.resultado_max_centavos)];
     cells.forEach((v,i)=>tr.appendChild(novo('td',i===6&&r.resultado_max_centavos!=null&&r.resultado_max_centavos<0?'cj-fin-neg':null,v)));
     body.appendChild(tr);
    });table.appendChild(body);wrap.appendChild(table);area.appendChild(wrap);
