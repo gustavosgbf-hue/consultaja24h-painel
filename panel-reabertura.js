@@ -65,7 +65,7 @@
     aceitar.hidden=recusar.hidden=!pendente; aceitar.disabled=recusar.disabled=decidindo;
     retomar.hidden=!(estado.status==='aceita'&&estado.chat_aberto);retomar.disabled=decidindo;
     if(pendente){
-      texto.textContent='O paciente solicitou a reabertura'+(estado.solicitada_em?' em '+dataHora(estado.solicitada_em):'')+'. O motivo declarado foi falha de comunicação na consulta original. Revise o atendimento e decida se pode continuar a mesma conversa. Novas queixas ou exigência de documentos não se enquadram.';
+      texto.textContent='O paciente solicitou a reabertura'+(estado.solicitada_em?' em '+dataHora(estado.solicitada_em):'')+'. O motivo declarado foi falha de comunicação na consulta original. O prazo para solicitar é de até 2 horas após o encerramento. Revise o atendimento e decida se pode continuar a mesma conversa. Novas queixas ou exigência de documentos não se enquadram.';
       var manual=el('btn-reabrir-atend');if(manual)manual.style.display='none';
     }else if(estado.chat_aberto){
       texto.textContent='A solicitação foi aceita. A conversa está aberta.';
