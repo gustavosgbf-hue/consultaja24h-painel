@@ -175,6 +175,31 @@ function cardMeta(de,ate){
  return c;
 }
 
+/* Margem estimada após taxas e impostos: confirmado separado de hipótese. Carrega à parte. */
+function cardMargemEstimada(de,ate){
+ const dinheiro=v=>v==null?'–':(Number(v)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const num=v=>(Number(v)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const faixa=(a,b)=>a==null?'–':(a===b?dinheiro(a):'R$ '+num(a)+' a '+num(b));
+ const c=card('Margem estimada por consulta','Depois do repasse, da taxa do pagamento e do imposto. Pix e imposto ainda são hipóteses.');
+ const alvo=novo('div');alvo.appendChild(novo('p','cj-fin-empty','Calculando a margem…'));c.appendChild(alvo);
+ const meu=nonce;
+ const fn=window.cjMargemEstimadaFonte||((d,a)=>window.apiFetch('/api/admin/margem/estimativa?de='+encodeURIComponent(d)+'&ate='+encodeURIComponent(a)));
+ const nomes={propria:'Atendidas por você',repasse_55:'Médicos com repasse de 55%',repasse_70:'Médicos com repasse de 70%',renovacao:'Renovações',sem_medico:'Sem médico identificado'};
+ const canal={google:'Google Ads',outros:'Outras origens'};
+ Promise.resolve().then(()=>fn(de,ate)).then(r=>{
+  if(meu!==nonce)return;alvo.textContent='';
+  if(!r||r.ok!==true){alvo.appendChild(novo('p','cj-fin-empty','Margem estimada ainda não disponível.'));return;}
+  const mini=novo('div','cj-op-mini');
+  (r.canais||[]).forEach(x=>{const d=novo('div');d.appendChild(novo('span',null,canal[x.canal]||x.canal));d.appendChild(novo('b',null,faixa(x.margem_media_pessimista_centavos,x.margem_media_otimista_centavos)));mini.appendChild(d);});
+  alvo.appendChild(mini);
+  alvo.appendChild(tabela(['Origem','Grupo','Consultas','Antes de taxa e imposto','Margem estimada (média)'],
+   (r.grupos||[]).map((x,i,a)=>[i&&a[i-1].canal===x.canal?'':(canal[x.canal]||x.canal),nomes[x.grupo]||x.grupo,int(x.consultas),dinheiro(x.contribuicao_media_centavos),faixa(x.margem_media_pessimista_centavos,x.margem_media_otimista_centavos)]),
+   [null,null,'num','num','num']));
+  (r.premissas||[]).forEach(t=>c.appendChild(novo('p','cj-op-info',t)));
+ }).catch(()=>{if(meu!==nonce)return;alvo.textContent='';alvo.appendChild(novo('p','cj-fin-empty','Margem estimada ainda não disponível.'));});
+ return c;
+}
+
 function render(d){
  corpo.textContent='';const T=d.total,A=d.anterior,S=d.serie,g=d.periodo.granularidade;
  const rot=S.map(x=>rotulo(x.periodo,g));
@@ -198,6 +223,7 @@ function render(d){
  c1.appendChild(grafico({rotulos:rot,periodos:per,series:[{nome:'Novos',valores:col('novos'),cls:'s1'},{nome:'Recorrentes',valores:col('recorrentes'),cls:'s2 tracejada'}]}));
  corpo.appendChild(c1);
  corpo.appendChild(cardMeta(inDe.value,inAte.value));
+ corpo.appendChild(cardMargemEstimada(inDe.value,inAte.value));
 
  const c2=card('Consultas por médico','Agrupado pelo cadastro do médico. Renovações em coluna própria.');
  const C=d.concentracao;
