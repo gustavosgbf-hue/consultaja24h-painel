@@ -1,0 +1,10 @@
+/* Solicitações do profissional; compacto e legível em touch e desktop. */
+.cj-reaberturas[hidden],.cj-reabertura-detalhe[hidden],.cj-reabertura-acoes button[hidden]{display:none!important}
+.cj-reabertura-review{display:flex;flex-direction:column;gap:4px;width:calc(100% - 20px);text-align:left;margin:6px 10px;padding:10px;min-height:48px;border:1px solid rgba(22,199,131,.35);border-radius:10px;background:rgba(22,199,131,.08);color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.cj-reabertura-review span{font-size:.73rem;color:var(--muted)}
+.cj-reabertura-detalhe{margin:10px 0;padding:12px;border:1px solid rgba(22,199,131,.45);border-radius:12px;background:rgba(22,199,131,.075);font-size:.87rem;color:inherit}
+.cj-reabertura-detalhe p{margin:6px 0 10px;line-height:1.5}
+.cj-reabertura-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.cj-reabertura-acoes button{flex:1 1 128px;min-height:44px;padding:8px;border-radius:10px;border:1px solid rgba(22,199,131,.45);background:rgba(22,199,131,.15);color:inherit;font:600 .8rem Outfit,sans-serif;cursor:pointer}
+.cj-reabertura-acoes #cj-reabertura-recusar{background:transparent;border-color:rgba(180,180,180,.4)}
+.cj-reabertura-acoes button:disabled{opacity:.55;cursor:wait}
