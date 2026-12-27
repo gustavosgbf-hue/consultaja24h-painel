@@ -171,6 +171,62 @@ async function carregar(){
   if(atual!==nonce)return;corpo.textContent='';corpo.appendChild(novo('p','cj-fin-empty','Financeiro indisponível agora. '+(err.message||'')));
  }
 }
+
+function cardGooglePalavras(){
+ const card=novo('section','cj-fin-card');card.id='cj-fin-google-palavras';
+ card.appendChild(novo('h3',null,'Rentabilidade Google Ads'));
+ card.appendChild(novo('p',null,'Cruza os cliques do Google com a primeira compra e a margem interna. Dados de pacientes permanecem no sistema.'));
+ const filtros=novo('div','cj-fin-datas'),periodo=novo('select');
+ periodo.setAttribute('aria-label','Janela de cliques maduros');
+ [7,14,30].forEach(n=>{const o=novo('option',null,n+' dias de cliques');o.value=String(n);periodo.appendChild(o);});periodo.value='30';
+ const load=novo('button','cj-fin-refresh','Gerar relatório');load.type='button';
+ filtros.appendChild(periodo);filtros.appendChild(load);card.appendChild(filtros);
+ const status=novo('div');status.setAttribute('aria-live','polite');card.appendChild(status);
+ const renderDados=d=>{
+  status.textContent='';
+  const p=d.periodo,c=d.cobertura||{};
+  status.appendChild(novo('p','cj-fin-note',dataBR(p.de)+' a '+dataBR(p.ate)+' por data do clique, com sete dias completos para pagamento. '+int(c.cliques_distintos)+' cliques identificados; '+(c.pagamentos_atribuidos==null?'menos de 5':int(c.pagamentos_atribuidos))+' compras atribuídas. Não é a contagem total do Google.'));
+  const abas=novo('div','cj-fin-presets'),area=novo('div');status.appendChild(abas);status.appendChild(area);
+  let nivel='palavra',limite=25;const botoes=[];
+  const labels=[['campanha','Campanhas'],['grupo','Grupos'],['palavra','Palavras-chave']];
+  const range=(min,max)=>min==null||max==null?'–':brl(min)+' a '+brl(max);
+  const decimal=n=>Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+  function tabela(){
+   area.textContent='';botoes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.nivel===nivel)));
+   const rows=(d.niveis?.[nivel]||[]).filter(r=>Number(r.gasto_centavos)>0||Number(r.cliques)>0||Number(r.conversoes_google)>0||r.pagamentos_atribuidos==null||Number(r.pagamentos_atribuidos)>0);if(!rows.length){area.appendChild(novo('p','cj-fin-empty','Nenhum registro disponível nesta visão.'));return}
+   const wrap=novo('div','cj-fin-tabela-wrap'),table=novo('table','cj-fin-tabela'),thead=novo('thead'),trh=novo('tr');
+   ['Anúncio','Gasto','Cliques','Conv. Google','Compras atribuídas','CPA interno','Margem estimada','Resultado observado'].forEach(label=>{const th=novo('th',null,label);th.scope='col';trh.appendChild(th);});
+   thead.appendChild(trh);table.appendChild(thead);const body=novo('tbody');
+   rows.slice(0,limite).forEach(r=>{
+    const tr=novo('tr'),name=novo('td');const label=nivel==='palavra'?r.palavra:nivel==='grupo'?r.grupo:r.campanha;
+    name.appendChild(novo('strong',null,label||'–'));
+    const details=nivel==='palavra'?[r.campanha,r.grupo,r.tipo_correspondencia].filter(Boolean):nivel==='grupo'?[r.campanha]:[];
+    if(details.length)name.appendChild(novo('small','cj-fin-muted',' '+details.join(' · ')));
+    tr.appendChild(name);
+    const cells=[brl(r.gasto_centavos),int(r.cliques),decimal(r.conversoes_google),r.pagamentos_atribuidos==null?'<5':int(r.pagamentos_atribuidos),brl(r.custo_por_pagamento_centavos),range(r.margem_min_centavos,r.margem_max_centavos)+(r.margem_min_centavos!=null&&r.estimaveis!=null&&r.estimaveis!==r.pagamentos_atribuidos?' ('+int(r.estimaveis)+'/'+int(r.pagamentos_atribuidos)+')':''),range(r.resultado_min_centavos,r.resultado_max_centavos)];
+    cells.forEach((v,i)=>tr.appendChild(novo('td',i===6&&r.resultado_max_centavos!=null&&r.resultado_max_centavos<0?'cj-fin-neg':null,v)));
+    body.appendChild(tr);
+   });table.appendChild(body);wrap.appendChild(table);area.appendChild(wrap);
+   if(rows.length>limite){const more=novo('button','cj-fin-refresh','Ver mais ('+(rows.length-limite)+')');more.type='button';more.addEventListener('click',()=>{limite+=25;tabela()});area.appendChild(more);}
+   area.appendChild(novo('p','cj-fin-note','Menos de cinco compras, margem incompleta ou ausência de vínculo: resultado omitido. Não interprete ausência de compras atribuídas como prova de que a palavra não vende.'));
+  }
+  labels.forEach(([key,label])=>{const b=novo('button','cj-fin-chip',label);b.type='button';b.dataset.nivel=key;b.addEventListener('click',()=>{nivel=key;limite=25;tabela()});botoes.push(b);abas.appendChild(b)});tabela();
+  const notas=novo('details');notas.appendChild(novo('summary',null,'Como a margem foi calculada'));
+  (d.notas||[]).forEach(note=>notas.appendChild(novo('p','cj-fin-note',note)));status.appendChild(notas);
+ };
+ load.addEventListener('click',async()=>{
+  if(!isAdmin()||load.disabled)return;
+  const atual=nonce;load.disabled=true;status.textContent='';status.appendChild(novo('p','cj-fin-empty','Lendo o Google e cruzando os dados internamente…'));
+  try{const fn=window.cjGooglePalavrasFonte;if(typeof fn!=='function')throw Error('indisponivel');
+   const d=await fn(Number(periodo.value));if(atual!==nonce||!isAdmin())return;
+   if(!d?.ok)throw Error(d?.error||'indisponivel');renderDados(d);
+  }catch(err){if(atual!==nonce||!isAdmin())return;
+   status.textContent='';status.appendChild(novo('p','cj-fin-empty','Relatório indisponível agora. Nenhum dado de paciente foi enviado ao Google. Tente novamente mais tarde.'));
+  }finally{load.disabled=false;}
+ });
+ return card;
+}
+
 function render(d){
  corpo.textContent='';const T=d.total,A=d.anterior?.total||{};
  const k=novo('div','cj-fin-kpis');
@@ -195,6 +251,7 @@ function render(d){
  tc.appendChild(tabelaCanais(d));
  tc.appendChild(novo('p','cj-fin-note','Atribuição pelo último clique registrado no pagamento. Pagamentos sem identificador de clique aparecem como orgânico, aplicativo ou indicação, então o canal pago tende a ficar subestimado. "Novos que voltaram" conta pagamentos posteriores até hoje.'));
  corpo.appendChild(tc);
+ corpo.appendChild(cardGooglePalavras());
  const av=avisos(d);if(av){const c=novo('section','cj-fin-card');c.appendChild(novo('h3',null,'Qualidade dos dados'));c.appendChild(av);corpo.appendChild(c);}
 }
 function init(){

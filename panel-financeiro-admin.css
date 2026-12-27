@@ -50,3 +50,11 @@ html[data-theme] .cj-fin-empty{font-size:.84rem;color:var(--cj-text-2);padding:1
 html[data-theme] .cj-fin-launch[hidden]{display:none!important}
 @media(max-width:600px){html[data-theme] .cj-fin-modal{padding:16px}html[data-theme] .cj-fin-datas{margin-left:0;flex-wrap:wrap;width:100%}html[data-theme] .cj-fin-datas input{flex:1;min-width:0}html[data-theme] .cj-fin-grafico{overflow-x:auto}html[data-theme] .cj-fin-grafico svg{min-width:640px}html[data-theme] .cj-fin-kpi strong{font-size:1.15rem}}
 @media(prefers-reduced-motion:reduce){html[data-theme] .cj-fin-tip{transition:none}}
+
+/* Relatório Google: filtros e tabela no mesmo padrão financeiro. */
+html[data-theme] #cj-fin-google-palavras .cj-fin-datas{margin:8px 0 12px;flex-wrap:wrap}
+html[data-theme] #cj-fin-google-palavras select{padding:7px 8px;border-radius:10px;background:var(--cj-surface-2);border:1px solid var(--cj-border);color:var(--cj-text);font:inherit;font-size:.78rem;max-width:100%}
+html[data-theme] #cj-fin-google-palavras .cj-fin-presets{margin:8px 0}
+html[data-theme] #cj-fin-google-palavras td:first-child small{display:block;font-size:.68rem;margin-top:3px}
+html[data-theme] #cj-fin-google-palavras button:disabled{opacity:.55;cursor:wait}
+html[data-theme] #cj-fin-google-palavras details{margin-top:10px;font-size:.75rem;color:var(--cj-text-3)}
