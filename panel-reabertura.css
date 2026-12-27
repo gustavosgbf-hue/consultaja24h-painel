@@ -8,3 +8,9 @@
 .cj-reabertura-acoes button{flex:1 1 128px;min-height:44px;padding:8px;border-radius:10px;border:1px solid rgba(22,199,131,.45);background:rgba(22,199,131,.15);color:inherit;font:600 .8rem Outfit,sans-serif;cursor:pointer}
 .cj-reabertura-acoes #cj-reabertura-recusar{background:transparent;border-color:rgba(180,180,180,.4)}
 .cj-reabertura-acoes button:disabled{opacity:.55;cursor:wait}
+
+.cj-reabertura-admin[hidden],.cj-reabertura-admin [hidden]{display:none!important}
+.cj-reabertura-admin-resumo{font-size:.72rem;color:var(--muted);line-height:1.45;margin:8px 10px}
+.cj-reabertura-admin-row{display:flex;flex-direction:column;gap:4px;margin:6px 10px;padding:10px;border:1px solid rgba(130,160,145,.25);border-radius:10px;font-size:.76rem;overflow-wrap:anywhere;line-height:1.4}
+.cj-reabertura-admin-row span{color:var(--muted);font-size:.72rem}
+#cj-reabertura-admin-lista{max-height:320px;overflow:auto;overscroll-behavior:contain}
