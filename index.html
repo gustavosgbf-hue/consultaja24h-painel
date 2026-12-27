@@ -3113,7 +3113,9 @@ if(a.historico_recuperado){
   const dt=v=>String(v||'').slice(0,10).split('-').reverse().join('/');
   return `<div class="hist-card" style="cursor:default"><div class="cj-hist-top"><strong class="cj-hist-nome">${escHtml(a.nome||'-')}</strong><span class="cj-status cj-status--recuperado">Recuperado</span></div><div class="cj-hist-meta">${escHtml(a.medico_nome||'-')} · ${dt(a.periodo_inicio)} a ${dt(a.periodo_fim)}</div><div class="cj-hist-meta">Atendimento histórico sem prontuário digital disponível</div></div>`;
 }
-const data_fmt=a.criado_em?new Date(a.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const _dRef=a.encerrado_em||a.assumido_em||a.criado_em;
+const _rot=a.encerrado_em?'Encerrado ':(a.assumido_em?'Assumido ':'Criado ');
+const data_fmt=_dRef?_rot+new Date(_dRef).toLocaleString('pt-BR',{timeZone:'America/Fortaleza',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 const statusColor=a.status==='encerrado'?'#5ee0a0':a.status==='assumido'?'#ffbd2e':a.status==='cancelado'?'#ff8080':'#aaa';
 return `<div class="hist-card" onclick="abrirAtendimentoHistorico(${a.id})" style="cursor:pointer"> <div class="cj-hist-top"> <strong class="cj-hist-nome">${escHtml(a.nome||'-')}</strong> <span class="cj-status cj-status--${escAttr(String(a.status||''))}" data-cor="${statusColor}">${escHtml(String(a.status||''))}</span> </div> <div class="cj-hist-meta"> ${a.medico_nome?`Dr(a) ${escHtml(a.medico_nome)} · `:''}${escHtml(data_fmt)} </div> <div class="cj-hist-queixa">${escHtml((a.queixa||a.triagem||'').substring(0,60))}</div> <div class="hist-card-actions"><button class="hist-card-action" onclick="abrirChatHistoricoGeral(${a.id},event)">Chat</button><button class="hist-card-action" onclick="copiarLinkHistoricoGeral(${a.id},event)">Copiar link</button></div> </div>`;
 }).join('');
