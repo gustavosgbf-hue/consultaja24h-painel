@@ -58,3 +58,5 @@ html[data-theme] #cj-fin-google-palavras .cj-fin-presets{margin:8px 0}
 html[data-theme] #cj-fin-google-palavras td:first-child small{display:block;font-size:.68rem;margin-top:3px}
 html[data-theme] #cj-fin-google-palavras button:disabled{opacity:.55;cursor:wait}
 html[data-theme] #cj-fin-google-palavras details{margin-top:10px;font-size:.75rem;color:var(--cj-text-3)}
+
+html[data-theme] .cj-fin-content{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}

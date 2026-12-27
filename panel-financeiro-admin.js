@@ -45,7 +45,10 @@ function construir(){
  datas.appendChild(inDe);datas.appendChild(novo('span',null,'até'));datas.appendChild(inAte);
  const atualizar=novo('button','cj-fin-refresh','Atualizar');atualizar.type='button';atualizar.addEventListener('click',carregar);datas.appendChild(atualizar);
  filtro.appendChild(datas);modal.appendChild(filtro);
- corpo=novo('div','cj-fin-body');corpo.setAttribute('aria-live','polite');modal.appendChild(corpo);
+ const scroll=novo('div','cj-fin-body');
+ scroll.appendChild(cardGooglePalavras());
+ corpo=novo('div','cj-fin-content');corpo.setAttribute('aria-live','polite');scroll.appendChild(corpo);
+ modal.appendChild(scroll);
  overlay.appendChild(modal);overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
  document.body.appendChild(overlay);
 }
@@ -216,11 +219,11 @@ function cardGooglePalavras(){
  };
  load.addEventListener('click',async()=>{
   if(!isAdmin()||load.disabled)return;
-  const atual=nonce;load.disabled=true;status.textContent='';status.appendChild(novo('p','cj-fin-empty','Lendo o Google e cruzando os dados internamente…'));
+  load.disabled=true;status.textContent='';status.appendChild(novo('p','cj-fin-empty','Lendo o Google e cruzando os dados internamente…'));
   try{const fn=window.cjGooglePalavrasFonte;if(typeof fn!=='function')throw Error('indisponivel');
-   const d=await fn(Number(periodo.value));if(atual!==nonce||!isAdmin())return;
+   const d=await fn(Number(periodo.value));if(!isAdmin())return;
    if(!d?.ok)throw Error(d?.error||'indisponivel');renderDados(d);
-  }catch(err){if(atual!==nonce||!isAdmin())return;
+  }catch(err){if(!isAdmin())return;
    status.textContent='';status.appendChild(novo('p','cj-fin-empty','Relatório indisponível agora. Nenhum dado de paciente foi enviado ao Google. Tente novamente mais tarde.'));
   }finally{load.disabled=false;}
  });
@@ -251,7 +254,6 @@ function render(d){
  tc.appendChild(tabelaCanais(d));
  tc.appendChild(novo('p','cj-fin-note','Atribuição pelo último clique registrado no pagamento. Pagamentos sem identificador de clique aparecem como orgânico, aplicativo ou indicação, então o canal pago tende a ficar subestimado. "Novos que voltaram" conta pagamentos posteriores até hoje.'));
  corpo.appendChild(tc);
- corpo.appendChild(cardGooglePalavras());
  const av=avisos(d);if(av){const c=novo('section','cj-fin-card');c.appendChild(novo('h3',null,'Qualidade dos dados'));c.appendChild(av);corpo.appendChild(c);}
 }
 function init(){
