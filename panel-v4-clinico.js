@@ -147,8 +147,8 @@ document.addEventListener('click',async e=>{
 async function montarPreferencia(box){
   box.dataset.ok='1';
   try{const r=await api('/api/especialista/v4/preferencias',{},false);
-    box.innerHTML=`<section class="card cx-pref"><label class="cx-switch"><input type="checkbox" id="cx-aceita-upgrade" ${r.aceita_upgrade?'checked':''}><span><strong>Aceitar mudança de chat para vídeo</strong><small>Em consultas por chat, a paciente pode pedir vídeo e pagar a diferença, e você também pode sugerir. Você aceita ou recusa caso a caso. Desligado, a paciente não vê essa opção.</small></span></label></section>`;
-    $('cx-aceita-upgrade').onchange=async ev=>{const v=ev.target.checked;ev.target.disabled=true;try{await api('/api/especialista/v4/preferencias',{method:'PATCH',json:{aceita_upgrade:v}},false);toast(v?'Mudança para vídeo ativada.':'Mudança para vídeo desativada.')}catch(err){ev.target.checked=!v;toast(err.message)}finally{ev.target.disabled=false}};
+    box.innerHTML=`<section class="card cx-pref"><label class="cx-switch"><input type="checkbox" id="cx-aceita-upgrade" ${r.aceita_upgrade?'checked':''}><span><strong>Permitir solicitações de vídeo pelos pacientes</strong><small>Ligado, a paciente de uma consulta por chat pode pedir para mudar para vídeo e pagar a diferença, e você aceita ou recusa caso a caso. Desligado, ela não vê essa opção. Em qualquer caso, você pode sugerir vídeo durante a consulta.</small></span></label></section>`;
+    $('cx-aceita-upgrade').onchange=async ev=>{const v=ev.target.checked;ev.target.disabled=true;try{await api('/api/especialista/v4/preferencias',{method:'PATCH',json:{aceita_upgrade:v}},false);toast(v?'Pacientes podem pedir vídeo.':'Pacientes não veem mais o pedido de vídeo.')}catch(err){ev.target.checked=!v;toast(err.message)}finally{ev.target.disabled=false}};
   }catch(_){box.innerHTML=''}
 }
 new MutationObserver(()=>{const box=$('v4-upgrade-pref');if(box&&!box.dataset.ok&&!inPreview())montarPreferencia(box)}).observe(document.getElementById('app'),{childList:true,subtree:true});
