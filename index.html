@@ -22,16 +22,18 @@
 <link rel="stylesheet" href="/panel-notify-v1.css?v=1">
 <link rel="stylesheet" href="/panel-memed-floating.css?v=1">
 <link rel="stylesheet" href="/panel-readability-v1.css?v=3">
-<link rel="stylesheet" href="/panel-financeiro-admin.css?v=2">
+<link rel="stylesheet" href="/panel-financeiro-admin.css?v=4">
 <link rel="stylesheet" href="/panel-operacao-admin.css?v=1">
 <script src="/panel-theme.js?v=3"></script>
+<link rel="stylesheet" href="/panel-reabertura.css?v=3">
+<script src="/panel-reabertura.js?v=4"></script>
 <script src="/panel-v6.js?v=4" defer></script>
 <script src="/panel-ui-v16.js?v=2" defer></script>
 <script src="/panel-notify-v1.js?v=1" defer></script>
 <script src="/panel-repasses-admin.js?v=1" defer></script>
 <link rel="stylesheet" href="/panel-solicitacoes-especialistas.css?v=1">
 <script src="/panel-solicitacoes-especialistas.js?v=2" defer></script>
-<script src="/panel-financeiro-admin.js?v=2" defer></script>
+<script src="/panel-financeiro-admin.js?v=4" defer></script>
 <script src="/panel-autopilot-admin.js?v=5" defer></script>
 <script src="/panel-operacao-admin.js?v=20261226-margem1" defer></script>
 <script src="/panel-readability-v1.js?v=2" defer></script>
@@ -195,6 +197,10 @@ body.cj-v4-specialist-active #cj-v4-specialist-frame{height:100%;min-width:0}
   <div class="sidebar-inner" id="sidebar-inner">
     <div class="sidebar-title">Fila de pacientes <span><span class="fila-count" id="fila-count">0</span><button id="btn-fechar-sidebar" onclick="fecharSidebarMobile()" style="display:none;background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:0 2px;line-height:1" title="Fechar" aria-label="Fechar fila"><svg class="cj-i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span></div>
     <div id="fila-lista"><div class="fila-vazia"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><p>Nenhum paciente<br>aguardando atendimento</p></div></div>
+    <section id="cj-reaberturas" hidden class="cj-reaberturas" aria-labelledby="cj-reabertura-label">
+      <div class="sidebar-title" id="cj-reabertura-label">Solicitações de reabertura <span class="fila-count" id="cj-reabertura-count">0</span></div>
+      <div id="cj-reabertura-lista" aria-live="polite"></div>
+    </section>
     <div class="sidebar-title cj-side-first" id="renov-tab-btn" style="display:none" onclick="toggleRenovacoes()"><svg class="sidebar-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Renovações <span class="fila-count" id="renov-count">0</span></div>
     <div id="renov-lista" style="display:none"></div>
     <a id="admin-push-btn" href="/admin-notificacoes.html" class="cj-side-action" style="display:none;text-decoration:none;align-items:center">🔔 Campanhas do aplicativo</a>
@@ -215,6 +221,11 @@ body.cj-v4-specialist-active #cj-v4-specialist-frame{height:100%;min-width:0}
       <input type="text" id="admin-hist-busca" placeholder="Buscar paciente, CPF, telefone" oninput="carregarHistoricoGeral()" style="width:100%;box-sizing:border-box">
     </div>
     <div id="admin-hist-lista" style="display:none"></div>
+    <section id="cj-reabertura-admin" hidden class="cj-reabertura-admin" aria-label="Controle administrativo de reaberturas">
+      <button type="button" id="cj-reabertura-admin-btn" class="cj-side-action" onclick="cjReaberturas.toggleAdmin()" aria-expanded="false">Reaberturas · visão geral</button>
+      <div id="cj-reabertura-admin-lista" hidden aria-live="polite"></div>
+    </section>
+
     <div class="sidebar-title" onclick="toggleHistorico()"><svg class="sidebar-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Meu histórico <span class="fila-count" id="hist-count">0</span></div>
     <div id="hist-busca-wrap" style="display:none;padding:6px 0 2px">
       <input type="text" id="hist-busca" placeholder="Buscar paciente, CPF, telefone" oninput="renderHistorico()" aria-label="Buscar no histórico" style="width:100%;box-sizing:border-box">
@@ -264,6 +275,28 @@ body.cj-v4-specialist-active #cj-v4-specialist-frame{height:100%;min-width:0}
         <button id="btn-reabrir-atend" onclick="reabrirAtendimento()" style="display:none"><svg class="cj-i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>Reabrir consulta</button>
       </div>
     </div>
+    <section id="cj-reabertura-detalhe" class="cj-reabertura-detalhe" hidden>
+      <strong>Pedido de reabertura</strong>
+      <p id="cj-reabertura-texto" role="status" aria-live="polite"></p>
+      <div class="cj-reabertura-acoes">
+        <button type="button" id="cj-reabertura-aceitar" onclick="cjReaberturas.decidir('aceitar')">Aceitar e reabrir</button>
+        <button type="button" id="cj-reabertura-recusar" onclick="cjReaberturas.abrirResposta()">Responder sem reabrir</button>
+        <button type="button" id="cj-reabertura-retomar" hidden onclick="cjReaberturas.retomar()">Retomar consulta</button>
+      </div>
+      <div id="cj-reabertura-resposta" class="cj-reabertura-resposta" hidden>
+        <label for="cj-reabertura-msg">Mensagem para o paciente</label>
+        <div class="cj-reabertura-sugestoes" role="group" aria-label="Sugestões de resposta">
+          <button type="button" data-msg="Seus documentos já foram enviados e estão disponíveis no histórico do atendimento, no app e no seu WhatsApp.">Documentos já enviados</button>
+          <button type="button" data-msg="Para essa nova queixa, abra um novo atendimento para que possamos avaliar com calma.">Nova queixa</button>
+          <button type="button" data-msg="Caso os sintomas persistam ou piorem, procure atendimento presencial.">Orientar presencial</button>
+        </div>
+        <textarea id="cj-reabertura-msg" maxlength="600" rows="3" placeholder="Escreva uma resposta curta. Ela aparece no fim da conversa do paciente."></textarea>
+        <div class="cj-reabertura-acoes">
+          <button type="button" id="cj-reabertura-enviar" onclick="cjReaberturas.decidir('recusar')">Enviar resposta</button>
+          <button type="button" id="cj-reabertura-cancelar" onclick="cjReaberturas.fecharResposta()">Voltar</button>
+        </div>
+      </div>
+    </section>
     <div class="triagem-box">
       <div class="triagem-box-title" onclick="toggleTriagem()"><span>Paciente e triagem</span><span class="triagem-title-actions"><button class="triagem-edit-btn" id="btn-editar-paciente" onclick="event.stopPropagation();abrirModalEditarPaciente()">Editar cadastro</button><button class="triagem-toggle-btn" id="triagem-toggle-btn" tabindex="-1" aria-hidden="true"><svg class="cj-i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button></span></div>
       <div class="triagem-body" id="triagem-body">
@@ -913,6 +946,7 @@ window.cjModoProprietarioDefinir = function (ativo, horas) { return apiFetch('/a
 window.cjAutopilotModo = function (modo, confirmacao) { return apiFetch('/api/admin/autopilot/modo', { method:'POST', json:{ modo, confirmacao } }); };
 window.cjIntegracaoToken = function (escopo) { return apiFetch('/api/admin/integracoes/token', { method:'POST', json:{ escopo } }); };
 window.cjFinanceiroFonte = function (de, ate) { return apiFetch('/api/admin/financeiro?de='+encodeURIComponent(de)+'&ate='+encodeURIComponent(ate)); };
+window.cjGooglePalavrasFonte = function (dias) { return apiFetch('/api/admin/financeiro/google-palavras?dias='+encodeURIComponent(dias)); };
 window.cjRepassesFonte = function (periodo) { return apiFetch('/api/admin/medicos/repasses?periodo='+encodeURIComponent(periodo)); };
 window.cjRegistrarRepasse = function (dados) { return apiFetch('/api/admin/medicos/repasses/confirmar', {
  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)
@@ -1277,6 +1311,7 @@ sessionStorage.removeItem('atendimentoAtual');
 } catch(e) { sessionStorage.removeItem('atendimentoAtual'); }
 }
 renderEstado(); buscarFila(); buscarRenovacoes(); buscarAgendamentos(); buscarHistorico();
+if(window.cjReaberturas) window.cjReaberturas.iniciar();
 clearInterval(agendInterval);
 iniciarPollingAgendamentos();
 const adminAtual=isAdminAtual();
@@ -1340,6 +1375,7 @@ if ('serviceWorker' in navigator) {
 }
 
 function logout() {
+if(window.cjReaberturas)window.cjReaberturas.parar();
 if (typeof window.cjMedicoPushOnLogout === 'function') window.cjMedicoPushOnLogout();
 pararPollingFila();
 plantaoAtivo=false;
@@ -1727,6 +1763,7 @@ const btnReabrir = document.getElementById('btn-reabrir-atend');
 if (btnReabrir) {
   btnReabrir.style.display = _podeMostrarReabrir(p) ? 'flex' : 'none';
 }
+if(window.cjReaberturas)window.cjReaberturas.mostrarDetalhe(p);
 const btnMemedHist = document.getElementById('btn-memed-hist');
 if (btnMemedHist) {
   btnMemedHist.style.display = modoHistorico && String(p.tipo||'').startsWith('renovacao_') ? 'flex' : 'none';
@@ -3089,7 +3126,9 @@ if(a.historico_recuperado){
   const dt=v=>String(v||'').slice(0,10).split('-').reverse().join('/');
   return `<div class="hist-card" style="cursor:default"><div class="cj-hist-top"><strong class="cj-hist-nome">${escHtml(a.nome||'-')}</strong><span class="cj-status cj-status--recuperado">Recuperado</span></div><div class="cj-hist-meta">${escHtml(a.medico_nome||'-')} · ${dt(a.periodo_inicio)} a ${dt(a.periodo_fim)}</div><div class="cj-hist-meta">Atendimento histórico sem prontuário digital disponível</div></div>`;
 }
-const data_fmt=a.criado_em?new Date(a.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const _dRef=a.encerrado_em||a.assumido_em||a.criado_em;
+const _rot=a.encerrado_em?'Encerrado ':(a.assumido_em?'Assumido ':'Criado ');
+const data_fmt=_dRef?_rot+new Date(_dRef).toLocaleString('pt-BR',{timeZone:'America/Fortaleza',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 const statusColor=a.status==='encerrado'?'#5ee0a0':a.status==='assumido'?'#ffbd2e':a.status==='cancelado'?'#ff8080':'#aaa';
 return `<div class="hist-card" onclick="abrirAtendimentoHistorico(${a.id})" style="cursor:pointer"> <div class="cj-hist-top"> <strong class="cj-hist-nome">${escHtml(a.nome||'-')}</strong> <span class="cj-status cj-status--${escAttr(String(a.status||''))}" data-cor="${statusColor}">${escHtml(String(a.status||''))}</span> </div> <div class="cj-hist-meta"> ${a.medico_nome?`Dr(a) ${escHtml(a.medico_nome)} · `:''}${escHtml(data_fmt)} </div> <div class="cj-hist-queixa">${escHtml((a.queixa||a.triagem||'').substring(0,60))}</div> <div class="hist-card-actions"><button class="hist-card-action" onclick="abrirChatHistoricoGeral(${a.id},event)">Chat</button><button class="hist-card-action" onclick="copiarLinkHistoricoGeral(${a.id},event)">Copiar link</button></div> </div>`;
 }).join('');
@@ -3924,13 +3963,6 @@ function _podeMostrarReabrir(p) {
   if (!medico) return false;
   // Compara por id (numérico ou string)
   if (p.medico_id != null && String(p.medico_id) === String(medico.id)) return true;
-  // Fallback por nome: normaliza "Dr." / "Dra." e compara
-  if (p.medico_nome && medico.nome) {
-    const norm = s => (s||'').replace(/^Dr[a]?\.?\s*/i,'').replace(/^Dr[a]?\s+/i,'').trim().toLowerCase();
-    const mn = norm(p.medico_nome);
-    const me = norm(medico.nome);
-    if (mn && me && (mn === me || mn.startsWith(me.split(' ')[0]) || me.startsWith(mn.split(' ')[0]))) return true;
-  }
   return false;
 }
 
@@ -4026,6 +4058,7 @@ try {
 }
 
 function fecharHistoricoAtendimento() {
+if(window.cjReaberturas)window.cjReaberturas.mostrarDetalhe(null);
 slots[slotAtivo] = null;
 const proximoSlot = slots.findIndex(Boolean);
 slotAtivo = proximoSlot >= 0 ? proximoSlot : 0;
@@ -4336,6 +4369,7 @@ function cjV4AtivarModo(modo){
       if(typeof mostrarToast==='function')mostrarToast('Encerre ou finalize a consulta atual antes de mudar de modo.','error');
       return false;
     }
+    if(window.cjReaberturas)window.cjReaberturas.parar();
     if(typeof pararPollingFila==='function')pararPollingFila();
     if(typeof agendInterval!=='undefined' && agendInterval){clearInterval(agendInterval);agendInterval=null;}
     document.getElementById('screen-login').style.display='none';
