@@ -25,8 +25,8 @@
 <link rel="stylesheet" href="/panel-financeiro-admin.css?v=4">
 <link rel="stylesheet" href="/panel-operacao-admin.css?v=1">
 <script src="/panel-theme.js?v=3"></script>
-<link rel="stylesheet" href="/panel-reabertura.css?v=2">
-<script src="/panel-reabertura.js?v=3"></script>
+<link rel="stylesheet" href="/panel-reabertura.css?v=3">
+<script src="/panel-reabertura.js?v=4"></script>
 <script src="/panel-v6.js?v=4" defer></script>
 <script src="/panel-ui-v16.js?v=2" defer></script>
 <script src="/panel-notify-v1.js?v=1" defer></script>
@@ -280,8 +280,21 @@ body.cj-v4-specialist-active #cj-v4-specialist-frame{height:100%;min-width:0}
       <p id="cj-reabertura-texto" role="status" aria-live="polite"></p>
       <div class="cj-reabertura-acoes">
         <button type="button" id="cj-reabertura-aceitar" onclick="cjReaberturas.decidir('aceitar')">Aceitar e reabrir</button>
-        <button type="button" id="cj-reabertura-recusar" onclick="cjReaberturas.decidir('recusar')">Recusar</button>
+        <button type="button" id="cj-reabertura-recusar" onclick="cjReaberturas.abrirResposta()">Responder sem reabrir</button>
         <button type="button" id="cj-reabertura-retomar" hidden onclick="cjReaberturas.retomar()">Retomar consulta</button>
+      </div>
+      <div id="cj-reabertura-resposta" class="cj-reabertura-resposta" hidden>
+        <label for="cj-reabertura-msg">Mensagem para o paciente</label>
+        <div class="cj-reabertura-sugestoes" role="group" aria-label="Sugestões de resposta">
+          <button type="button" data-msg="Seus documentos já foram enviados e estão disponíveis no histórico do atendimento, no app e no seu WhatsApp.">Documentos já enviados</button>
+          <button type="button" data-msg="Para essa nova queixa, abra um novo atendimento para que possamos avaliar com calma.">Nova queixa</button>
+          <button type="button" data-msg="Caso os sintomas persistam ou piorem, procure atendimento presencial.">Orientar presencial</button>
+        </div>
+        <textarea id="cj-reabertura-msg" maxlength="600" rows="3" placeholder="Escreva uma resposta curta. Ela aparece no fim da conversa do paciente."></textarea>
+        <div class="cj-reabertura-acoes">
+          <button type="button" id="cj-reabertura-enviar" onclick="cjReaberturas.decidir('recusar')">Enviar resposta</button>
+          <button type="button" id="cj-reabertura-cancelar" onclick="cjReaberturas.fecharResposta()">Voltar</button>
+        </div>
       </div>
     </section>
     <div class="triagem-box">
