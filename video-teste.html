@@ -15,7 +15,8 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%}
 body{font:16px/1.45 Outfit,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .35s cubic-bezier(.2,.9,.25,1.15),background-color .25s,opacity .25s}
+button:active{transform:scale(.94)}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 
 /* topo */
@@ -40,7 +41,7 @@ body.emvideo.compacto #palco{height:0}
 /* chat */
 #chat{flex:1;min-height:0;display:flex;flex-direction:column}
 #msgs{flex:1;overflow:auto;padding:18px 16px 8px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
-.m{align-self:flex-start;max-width:84%;padding:9px 13px 6px;border-radius:4px 16px 16px 16px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 3px rgba(22,60,33,.06);overflow-wrap:anywhere}
+.m{animation:entra .35s cubic-bezier(.2,.9,.25,1.15);align-self:flex-start;max-width:84%;padding:9px 13px 6px;border-radius:4px 16px 16px 16px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 3px rgba(22,60,33,.06);overflow-wrap:anywhere}
 .m.eu{align-self:flex-end;border-radius:16px 4px 16px 16px;background:var(--bubble);border-color:#cfe5d6}
 .m .t{white-space:pre-wrap}.m .h{display:block;text-align:right;font-size:11px;color:#6b7c73;margin-top:2px}
 .m.sys{align-self:center;background:transparent;border:0;box-shadow:none;color:var(--mut);font-size:13px;text-align:center;padding:2px 8px}
@@ -51,10 +52,12 @@ form button{background:var(--acc);color:#fff;min-width:48px;padding:10px 14px}
 form button:disabled{opacity:.5}
 
 /* convite: o único momento com movimento, para chamar atenção */
-#convite{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;background:#fff;border-radius:20px;box-shadow:0 18px 50px rgba(11,27,21,.28);padding:20px;max-width:440px;margin:0 auto}
+#convite{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;background:rgba(255,255,255,.78);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.85);border-radius:24px;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 18px 50px rgba(11,27,21,.25);padding:20px;max-width:440px;margin:0 auto;animation:sobe .5s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes sobe{from{transform:translateY(30px) scale(.96);opacity:0}to{transform:none;opacity:1}}
 #convite .topo{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .anel{position:relative;width:52px;height:52px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#fff;flex-shrink:0}
 .anel::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--acc);opacity:.5;animation:pulso 1.6s ease-out infinite}
+@keyframes entra{from{transform:translateY(6px) scale(.98);opacity:0}to{transform:none;opacity:1}}
 @keyframes pulso{from{transform:scale(.9);opacity:.6}to{transform:scale(1.35);opacity:0}}
 #convite h2{margin:0;font-size:18px;line-height:1.25}#convite p{margin:2px 0 0;color:var(--mut);font-size:14px}
 #convite .acoes{display:flex;gap:10px}#convite .acoes button{flex:1}
@@ -62,7 +65,7 @@ form button:disabled{opacity:.5}
 #aviso{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%);background:var(--deep);color:#fff;padding:10px 16px;border-radius:12px;z-index:50;font-size:14px;max-width:92vw;text-align:center}
 .rodape{font-size:12px;color:var(--mut);text-align:center;padding:0 16px 6px}
 @media (max-width:480px){.brand small{display:none}.brand{font-size:16px}.quem{padding-left:10px}.quem small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.estado{font-size:11px;padding:4px 8px}#convite .acoes button{font-size:15px;padding:10px 12px;white-space:nowrap}#convite h2{font-size:17px}.anel{width:46px;height:46px}}
-@media (prefers-reduced-motion:reduce){.anel::after{animation:none}#palco{transition:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:900px){
   body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);grid-template-rows:auto 1fr}
   header{grid-column:1/-1}
