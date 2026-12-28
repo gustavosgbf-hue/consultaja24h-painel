@@ -213,11 +213,12 @@ async function checar(){
     if(frame&&['encerrado','recusado'].includes(estado)){try{frame.leave();frame.destroy()}catch(_){}frame=null;modoVideo(false);aviso('O médico encerrou o vídeo. A consulta continua pelo chat.',5000)}
     if(novo){seqVisto=e.seq;avisar()}
     $('convite').hidden=!(estado==='chamando'&&!frame);if(estado!=='chamando')pararAviso();
-    if(!frame){if(estado==='em_chamada'){estadoTxt('Vídeo em andamento');aviso('Você saiu do vídeo.',2000);reconectarOferta()}else if(estado==='chamando')estadoTxt('Médico chamando');else estadoTxt('Consulta pelo chat')}
+    if(frame||estado!=='em_chamada')tirarOferta();if(!frame){if(estado==='em_chamada'){estadoTxt('Vídeo em andamento');if(!ofertaFeita)aviso('Você saiu do vídeo.',2000);reconectarOferta()}else if(estado==='chamando')estadoTxt('Médico chamando');else estadoTxt('Consulta pelo chat')}
   }catch(e){if(e.status===401){estadoTxt('Link inválido');$('msgs').innerHTML='<div class="vazio">Este link não é válido. Use o link copiado no Ambiente de Testes do painel.</div>'}}
 }
 let ofertaFeita=false;
-function reconectarOferta(){if(ofertaFeita)return;ofertaFeita=true;const b=document.createElement('button');b.className='pri';b.textContent='Voltar ao vídeo';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:35';b.onclick=()=>{b.remove();ofertaFeita=false;reconectar()};document.body.appendChild(b);setTimeout(()=>{b.remove();ofertaFeita=false},20000)}
+function reconectarOferta(){if(ofertaFeita)return;ofertaFeita=true;const b=document.createElement('button');b.className='pri';b.textContent='Voltar ao vídeo';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom));z-index:35';b.id='voltarVideo';b.onclick=()=>{b.remove();ofertaFeita=false;reconectar()};document.body.appendChild(b)}
+function tirarOferta(){document.getElementById('voltarVideo')?.remove();ofertaFeita=false}
 setInterval(checar,2500);checar();setInterval(chat,3000);chat();
 }
 </script>
