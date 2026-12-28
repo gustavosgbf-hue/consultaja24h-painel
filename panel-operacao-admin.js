@@ -175,6 +175,52 @@ function cardMeta(de,ate){
  return c;
 }
 
+/* Margem estimada após taxas e impostos: confirmado separado de hipótese. Carrega à parte. */
+function cardMargemEstimada(de,ate){
+ const dinheiro=v=>v==null?'–':(Number(v)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const num=v=>(Number(v)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const faixa=(a,b)=>a==null?'–':(a===b?dinheiro(a):'R$ '+num(a)+' a '+num(b));
+ const c=card('Margem estimada por consulta','Depois do repasse, da taxa do pagamento e do imposto. Pix e imposto ainda são hipóteses.');
+ const alvo=novo('div');alvo.appendChild(novo('p','cj-fin-empty','Calculando a margem…'));c.appendChild(alvo);
+ const meu=nonce;
+ const fn=window.cjMargemEstimadaFonte||((d,a)=>window.apiFetch('/api/admin/margem/estimativa?de='+encodeURIComponent(d)+'&ate='+encodeURIComponent(a)));
+ const nomes={propria:'Atendidas por você',repasse_55:'Médicos com repasse de 55%',repasse_70:'Médicos com repasse de 70%',renovacao:'Renovações',sem_medico:'Sem médico identificado'};
+ const canal={google:'Google Ads',outros:'Outras origens'};
+ Promise.resolve().then(()=>fn(de,ate)).then(r=>{
+  if(meu!==nonce)return;alvo.textContent='';
+  if(!r||r.ok!==true){alvo.appendChild(novo('p','cj-fin-empty','Margem estimada ainda não disponível.'));return;}
+  const mini=novo('div','cj-op-mini');
+  (r.canais||[]).forEach(x=>{const d=novo('div');d.appendChild(novo('span',null,canal[x.canal]||x.canal));d.appendChild(novo('b',null,faixa(x.margem_media_pessimista_centavos,x.margem_media_otimista_centavos)));mini.appendChild(d);});
+  alvo.appendChild(mini);
+  const K=r.custos;
+  if(K){
+   const k=novo('div','cj-op-mini');
+   const add=(a,b)=>{const d=novo('div');d.appendChild(novo('span',null,a));d.appendChild(novo('b',null,b));k.appendChild(d);};
+   add('Gasto Google no período',dinheiro(K.gasto_google_centavos));
+   add('Custo por compra do Google',K.custo_por_compra_centavos==null?'–':dinheiro(K.custo_por_compra_centavos));
+   add('Resultado por compra',K.resultado_por_compra_pessimista_centavos==null?'–':faixa(K.resultado_por_compra_pessimista_centavos,K.resultado_por_compra_otimista_centavos));
+   add('Custo por paciente novo do Google',K.custo_por_paciente_novo_centavos==null?'–':dinheiro(K.custo_por_paciente_novo_centavos));
+   alvo.appendChild(k);
+   if(!K.gasto_completo)alvo.appendChild(novo('p','cj-op-info','Gasto do Google registrado em '+K.dias_com_gasto+' de '+K.dias_periodo+' dias: custos por compra e por paciente ficam indisponíveis.'));
+   else alvo.appendChild(novo('p','cj-op-info','Compras do Google: '+int(K.compras_google)+' consultas encerradas com clique registrado no sistema. O Google Ads pode contar um número diferente.'));
+  }
+  alvo.appendChild(tabela(['Origem','Grupo','Consultas','Antes de taxa e imposto','Margem estimada (média)'],
+   (r.grupos||[]).map((x,i,a)=>[i&&a[i-1].canal===x.canal?'':(canal[x.canal]||x.canal),nomes[x.grupo]||x.grupo,int(x.consultas),dinheiro(x.contribuicao_media_centavos),faixa(x.margem_media_pessimista_centavos,x.margem_media_otimista_centavos)]),
+   [null,null,'num','num','num']));
+  const G=(r.coorte||[]).find(x=>x.canal==='google');
+  if(G){
+   c.appendChild(novo('h4','cj-op-sub','Pacientes novos do Google: a primeira compra se paga depois?'));
+   const menos=(a,b,cu)=>cu==null||a==null?'–':faixa(a-cu,b-cu);
+   const linhas=[['Primeira compra',int(G.pacientes_novos),'1',faixa(G.primeira_compra_pessimista_centavos,G.primeira_compra_otimista_centavos),G.custo_por_paciente_novo_mesmo_periodo_centavos==null?'–':dinheiro(G.custo_por_paciente_novo_mesmo_periodo_centavos),menos(G.primeira_compra_pessimista_centavos,G.primeira_compra_otimista_centavos,G.custo_por_paciente_novo_mesmo_periodo_centavos)]];
+   G.janelas.forEach(j=>linhas.push(['Em '+j.dias+' dias',j.pacientes_maduros?int(j.pacientes_maduros):'ainda não',j.consultas_por_paciente==null?'–':j.consultas_por_paciente.toLocaleString('pt-BR'),j.pacientes_maduros?faixa(j.margem_acumulada_pessimista_centavos,j.margem_acumulada_otimista_centavos):'–',j.custo_por_paciente_novo_mesmo_periodo_centavos==null?'–':dinheiro(j.custo_por_paciente_novo_mesmo_periodo_centavos),j.pacientes_maduros?menos(j.margem_acumulada_pessimista_centavos,j.margem_acumulada_otimista_centavos,j.custo_por_paciente_novo_mesmo_periodo_centavos):'–']));
+   c.appendChild(tabela(['Momento','Pacientes','Consultas','Margem acumulada','Custo por paciente (mesma época)','Saldo por paciente'],linhas,[null,'num','num','num','num','num']));
+   c.appendChild(novo('p','cj-op-info','Todos os pacientes novos desde '+(r.coorte_desde?r.coorte_desde.split('-').reverse().join('/'):'16/11/2026')+', quando a margem passou a ser apurada, independente do período escolhido acima. Cada janela só inclui quem já completou o prazo; as de 60 e 90 dias se preenchem nas próximas semanas. Cada linha usa o gasto do Google e os pacientes novos das mesmas datas de aquisição.'));
+  }
+  (r.premissas||[]).forEach(t=>c.appendChild(novo('p','cj-op-info',t)));
+ }).catch(()=>{if(meu!==nonce)return;alvo.textContent='';alvo.appendChild(novo('p','cj-fin-empty','Margem estimada ainda não disponível.'));});
+ return c;
+}
+
 function render(d){
  corpo.textContent='';const T=d.total,A=d.anterior,S=d.serie,g=d.periodo.granularidade;
  const rot=S.map(x=>rotulo(x.periodo,g));
@@ -198,6 +244,7 @@ function render(d){
  c1.appendChild(grafico({rotulos:rot,periodos:per,series:[{nome:'Novos',valores:col('novos'),cls:'s1'},{nome:'Recorrentes',valores:col('recorrentes'),cls:'s2 tracejada'}]}));
  corpo.appendChild(c1);
  corpo.appendChild(cardMeta(inDe.value,inAte.value));
+ corpo.appendChild(cardMargemEstimada(inDe.value,inAte.value));
 
  const c2=card('Consultas por médico','Agrupado pelo cadastro do médico. Renovações em coluna própria.');
  const C=d.concentracao;
