@@ -14,3 +14,14 @@
 .cj-reabertura-admin-row{display:flex;flex-direction:column;gap:4px;margin:6px 10px;padding:10px;border:1px solid rgba(130,160,145,.25);border-radius:10px;font-size:.76rem;overflow-wrap:anywhere;line-height:1.4}
 .cj-reabertura-admin-row span{color:var(--muted);font-size:.72rem}
 #cj-reabertura-admin-lista{max-height:320px;overflow:auto;overscroll-behavior:contain}
+
+/* Responder sem reabrir */
+.cj-reabertura-resposta[hidden]{display:none!important}
+.cj-reabertura-resposta{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.cj-reabertura-resposta label{font-size:.78rem;font-weight:600}
+.cj-reabertura-sugestoes{display:flex;flex-wrap:wrap;gap:6px}
+.cj-reabertura-sugestoes button{min-height:36px;padding:6px 10px;border-radius:999px;border:1px solid rgba(22,199,131,.35);background:transparent;color:inherit;font:500 .74rem Outfit,sans-serif;cursor:pointer}
+.cj-reabertura-sugestoes button:hover{background:rgba(22,199,131,.1)}
+.cj-reabertura-resposta textarea{width:100%;box-sizing:border-box;min-height:76px;padding:10px;border-radius:10px;border:1px solid rgba(130,160,145,.4);background:rgba(255,255,255,.04);color:inherit;font:400 .85rem Outfit,sans-serif;resize:vertical}
+.cj-reabertura-resposta textarea:focus-visible,.cj-reabertura-sugestoes button:focus-visible{outline:2px solid rgba(22,199,131,.7);outline-offset:2px}
+.cj-reabertura-acoes #cj-reabertura-cancelar{background:transparent;border-color:rgba(180,180,180,.4)}

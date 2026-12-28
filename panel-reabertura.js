@@ -2,7 +2,7 @@
 /* Solicitações do médico vinculado. O backend limita e autoriza cada decisão. */
 (function () {
   'use strict';
-  var timer=null, epoca=0, listaEmCurso=false, detalheSequence=0, estado=null, detalheId=null, decidindo=false, adminAberto=false, adminSequence=0;
+  var respostaAberta=false, timer=null, epoca=0, listaEmCurso=false, detalheSequence=0, estado=null, detalheId=null, decidindo=false, adminAberto=false, adminSequence=0;
   function el(id){return document.getElementById(id);}
   function idValido(id){return /^\d+$/.test(String(id||''))&&Number(id)>0;}
   function sessao(){return typeof medico!=='undefined'&&medico&&getToken();}
@@ -10,8 +10,9 @@
   function contexto(id,seq){return !!(sessao()&&modoHistorico&&atendimentoAtual&&String(atendimentoAtual.id)===String(id)&&String(detalheId)===String(id)&&detalheSequence===seq&&vinculado(atendimentoAtual)&&atendimentoAtual._origemHistorico!=='geral');}
   function dataHora(ts){if(!ts)return '';var d=new Date(ts);return Number.isFinite(+d)?d.toLocaleString('pt-BR',{timeZone:'America/Fortaleza',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';}
   function limparDetalhe(){
-    detalheSequence++;detalheId=null;estado=null;decidindo=false;
+    detalheSequence++;detalheId=null;estado=null;decidindo=false;respostaAberta=false;
     var box=el('cj-reabertura-detalhe');if(box)box.hidden=true;
+    var r=el('cj-reabertura-resposta');if(r)r.hidden=true;var m=el('cj-reabertura-msg');if(m)m.value='';
   }
   function parar(){
     epoca++;clearInterval(timer);timer=null;listaEmCurso=false;limparDetalhe();
@@ -62,10 +63,12 @@
     if(!box||!estado)return;
     var pendente=estado.status==='pendente';
     box.hidden=!pendente&&!(estado.status==='aceita'&&estado.chat_aberto);
-    aceitar.hidden=recusar.hidden=!pendente; aceitar.disabled=recusar.disabled=decidindo;
+    aceitar.hidden=recusar.hidden=!pendente||respostaAberta; aceitar.disabled=recusar.disabled=decidindo;
+    var resp=el('cj-reabertura-resposta');if(resp)resp.hidden=!(pendente&&respostaAberta);
+    var enviar=el('cj-reabertura-enviar');if(enviar)enviar.disabled=decidindo;
     retomar.hidden=!(estado.status==='aceita'&&estado.chat_aberto);retomar.disabled=decidindo;
     if(pendente){
-      texto.textContent='O paciente solicitou a reabertura'+(estado.solicitada_em?' em '+dataHora(estado.solicitada_em):'')+'. O motivo declarado foi falha de comunicação na consulta original. O prazo para solicitar é de até 2 horas após o encerramento. Revise o atendimento e decida se pode continuar a mesma conversa. Novas queixas ou exigência de documentos não se enquadram.';
+      texto.textContent='O paciente solicitou a reabertura'+(estado.solicitada_em?' em '+dataHora(estado.solicitada_em):'')+'. O motivo declarado foi falha de comunicação na consulta original. O prazo para solicitar é de até 2 horas após o encerramento. Revise o atendimento. Reabra se precisar continuar a mesma conversa, ou responda sem reabrir com uma mensagem curta, que o paciente recebe no fim da conversa.';
       var manual=el('btn-reabrir-atend');if(manual)manual.style.display='none';
     }else if(estado.chat_aberto){
       texto.textContent='A solicitação foi aceita. A conversa está aberta.';
@@ -97,20 +100,29 @@
   async function decidir(decisao){
     var id=detalheId,seq=detalheSequence;
     if(decidindo||!contexto(id,seq)||!estado||estado.status!=='pendente'||!['aceitar','recusar'].includes(decisao))return;
-    if(!confirm(decisao==='aceitar'?'Aceitar e reabrir esta conversa?':'Recusar a solicitação de reabertura?'))return;
+    var corpo={decisao:decisao};
+    if(decisao==='recusar'){
+      var msg=String((el('cj-reabertura-msg')||{}).value||'').replace(/\s+/g,' ').trim();
+      if(msg.length<5){mostrarToast('Escreva uma resposta para o paciente.','error');var t=el('cj-reabertura-msg');if(t)t.focus();return;}
+      corpo.mensagem=msg;
+      if(!confirm('Enviar esta resposta sem reabrir a conversa?'))return;
+    }else if(!confirm('Aceitar e reabrir esta conversa?'))return;
     decidindo=true;render();
     try{
-      var d=await apiFetch('/api/atendimento/'+encodeURIComponent(id)+'/reabertura/decidir',{method:'POST',json:{decisao:decisao}});
+      var d=await apiFetch('/api/atendimento/'+encodeURIComponent(id)+'/reabertura/decidir',{method:'POST',json:corpo});
       if(!d||!d.ok||!d.reabertura){
-        mostrarToast('Não foi possível registrar a decisão. Atualizando a solicitação.','error');
+        mostrarToast((d&&d.error)||'Não foi possível registrar a decisão. Atualizando a solicitação.','error');
         if(contexto(id,seq))mostrarDetalhe(atendimentoAtual);
         return;
       }
       if(contexto(id,seq)){estado=d.reabertura;render();if(estado.chat_aberto)await abrirAceita(id,seq);}
-      if(decisao==='recusar')mostrarToast('Resposta registrada.','success');
+      if(decisao==='recusar'){respostaAberta=false;mostrarToast('Resposta enviada ao paciente.','success');if(typeof abrirHistoricoAtendimento==='function'&&contexto(id,seq))abrirHistoricoAtendimento(id);}
     }catch(e){mostrarToast('Não foi possível registrar a decisão.','error');}
     finally{if(contexto(id,seq)){decidindo=false;render();}atualizarLista();}
   }
+  function abrirResposta(){if(!estado||estado.status!=='pendente'||decidindo)return;respostaAberta=true;render();var t=el('cj-reabertura-msg');if(t)t.focus();}
+  function fecharResposta(){respostaAberta=false;render();}
+  document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('.cj-reabertura-sugestoes button');if(!b)return;var t=el('cj-reabertura-msg');if(!t)return;var v=b.getAttribute('data-msg')||'';t.value=t.value.trim()?(t.value.trim()+' '+v):v;t.focus();});
   async function retomar(){var id=detalheId,seq=detalheSequence;if(!decidindo&&contexto(id,seq)&&estado&&estado.chat_aberto)await abrirAceita(id,seq);}
   function resetAdmin(){
     var box=el('cj-reabertura-admin'),btn=el('cj-reabertura-admin-btn'),lista=el('cj-reabertura-admin-lista');
@@ -156,6 +168,6 @@
       });
     }catch(err){if(atual()){lista.replaceChildren();lista.textContent='Não foi possível carregar. Tente novamente.';}}
   }
-  window.cjReaberturas={iniciar:iniciar,parar:parar,mostrarDetalhe:mostrarDetalhe,decidir:decidir,retomar:retomar,atualizarLista:atualizarLista,toggleAdmin:toggleAdmin};
+  window.cjReaberturas={abrirResposta:abrirResposta,fecharResposta:fecharResposta,iniciar:iniciar,parar:parar,mostrarDetalhe:mostrarDetalhe,decidir:decidir,retomar:retomar,atualizarLista:atualizarLista,toggleAdmin:toggleAdmin};
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&sessao()){atualizarLista();if(adminAberto)atualizarAdmin();}});
 })();
