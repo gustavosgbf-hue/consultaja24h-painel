@@ -28,21 +28,24 @@ async function alterar(json,b){
 }
 
 // ── Bloco do imediato no Atendimento ───────────────────────────────
-function bloco(){
+function bloco(hoje=[]){
   if(!mostrar())return '';
   const e=IM.estado,on=ativo(),rs=restanteS(),fim=on&&rs<=(e.aviso_s||300);
-  const mods=e.modalidades_disponiveis.length>1?`<div class="im-mods" role="group" aria-label="Modalidades do imediato">${e.modalidades_disponiveis.map(m=>`<button type="button" class="im-mod ${e.modalidades.includes(m)?'on':''}" data-im="mod" data-v="${m}" aria-pressed="${e.modalidades.includes(m)}">${icon(m==='video'?'camera':'message')}${modNome(m)}</button>`).join('')}</div>`:'';
+  const chk='<svg class="im-chk" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const mods=`<div class="im-modrow"><span class="rf-mut">Modalidades</span><div class="im-mods" role="group" aria-label="Modalidades do imediato, pode marcar as duas">${e.modalidades_disponiveis.map(m=>{const sel=e.modalidades.includes(m);return `<button type="button" class="im-mod ${sel?'on':''}" data-im="mod" data-v="${m}" role="checkbox" aria-checked="${sel}">${chk}${modNome(m)}</button>`}).join('')}</div></div>`;
   const ocup=e.ocupado==='em_atendimento'?'Em atendimento. Novos pedidos aparecem quando você encerrar.':e.ocupado==='aguardando_pagamento'?'Aguardando o pagamento do paciente que você aceitou.':e.ocupado==='consulta_imediata'?'Paciente pagou. Inicie a consulta.':e.ocupado==='consulta_agendada'?'Você tem uma consulta agendada agora.':'';
-  const prox=e.proxima_consulta?`<span class="rf-mut">Próxima consulta agendada ${esc(diaRel(e.proxima_consulta).toLowerCase())}, ${esc(hora(e.proxima_consulta))}</span>`:'';
-  return `<section class="im ${on?'on':''} ${fim?'fim':''}" aria-label="Atendimento imediato">
-   <div class="im-topo"><span class="im-pulso" aria-hidden="true"></span><div class="im-tit"><b>Atendimento imediato</b><span class="rf-mut">${on?'Pacientes podem chamar você agora':'Fique disponível agora, sem mexer na agenda'}</span></div>
+  const n=hoje.length;
+  const rodape=`<div class="im-rodape"><span class="rf-dot ${n?'on':''}"></span><span>${n?`${n} ${n===1?'horário agendável':'horários agendáveis'} hoje`:'Nenhum horário agendável hoje'}</span>${btn('Agenda '+icon('chevron'),'tab','agenda','rf-link')}</div>`;
+  return `<section class="im-wrap" aria-label="Disponibilidade"><div class="im ${on?'on':''} ${fim?'fim':''}">
+   <div class="im-topo"><span class="im-pulso" aria-hidden="true"></span><b class="im-tit">Atendimento imediato</b>${on?'':'<span class="rf-mut im-sub">Desligado</span>'}
    <button type="button" class="im-switch" role="switch" aria-checked="${on}" aria-label="Atendimento imediato" data-im="toggle"><i></i></button></div>
    <div class="im-corpo" ${on?'':'inert'}><div class="im-corpo-in">
-    <div class="im-linha"><div class="im-relogio" aria-live="off"><span class="im-num" data-im-ate="${esc(e.ate||'')}">${on?mmss(rs):'0:00'}</span><span class="rf-mut im-leg">${fim?'Encerra em breve':'restantes'}</span></div>
-     <div class="im-mais" role="group" aria-label="Estender">${(e.extensoes||[15,30,60]).map(m=>`<button type="button" class="im-ext" data-im="ext" data-v="${m}">+${m}</button>`).join('')}</div></div>
-    <div class="im-pe">${mods}${prox}<button type="button" class="rf-link" data-im="ia">${icon('mic')} Ajustar por voz</button></div>
+    <div class="im-linha"><div class="im-relogio"><span class="im-num" data-im-ate="${esc(e.ate||'')}">${on?mmss(rs):'0:00'}</span><span class="rf-mut im-leg">${fim?'encerra em breve':'restantes'}</span></div>
+     <button type="button" class="im-voz" data-im="ia">${icon('mic')}Ajustar</button></div>
+    <div class="im-mais" role="group" aria-label="Estender">${(e.extensoes||[15,30,60]).map(m=>`<button type="button" class="im-ext" data-im="ext" data-v="${m}">+${m} min</button>`).join('')}</div>
+    ${mods}
     ${ocup?`<p class="im-aviso">${esc(ocup)}</p>`:''}
-   </div></div></section>`;
+   </div></div></div>${rodape}</section>`;
 }
 // Pedidos imediatos entram no topo da fila, separados dos pedidos de horário.
 function pedidos(){
@@ -50,8 +53,8 @@ function pedidos(){
   const e=IM.estado,out=[];
   if(e.oferta)out.push(`<article class="rf-pedido rf-ofertado im-pedido"><div class="rf-of-ic" aria-hidden="true"><span></span></div><div class="rf-of-txt"><b>Imediato aceito · ${esc(modNome(e.oferta.modalidade))}</b><span class="rf-mut">${e.oferta.pagando?'Paciente pagando':'Aguardando o paciente pagar'}</span></div><span class="rf-relogio" data-expira="${esc(e.oferta.expira_em)}" aria-label="Tempo para o pagamento">${esc(restante(e.oferta.expira_em))}</span></article>`);
   if(ativo()&&!e.ocupado)for(const p of e.pedidos||[]){
-    const conf=IM.confirmar===p.id,preco=e.precos?.[p.modalidade];
-    out.push(`<article class="rf-pedido im-pedido" style="view-transition-name:im-${esc(p.id)}"><div class="rf-pedido-quem"><div class="rf-pedido-tit"><b><span class="im-agora">Agora</span> ${esc(sp(current().especialidade||'Consulta'))} por ${esc(modNome(p.modalidade).toLowerCase())}</b>${preco?`<span class="rf-tag">${esc(money(preco))}</span>`:''}</div><span class="rf-mut">Esperando ${esc(ha(p.espera_desde))}</span></div>
+    const conf=IM.confirmar===p.id,hon=e.honorarios?.[p.modalidade];
+    out.push(`<article class="rf-pedido im-pedido" style="view-transition-name:im-${esc(p.id)}"><div class="rf-pedido-quem"><div class="rf-pedido-tit"><b><span class="im-agora">Agora</span> ${esc(sp(current().especialidade||'Consulta'))} por ${esc(modNome(p.modalidade).toLowerCase())}</b>${hon?`<span class="im-hon">${esc(money(hon))} <span class="rf-mut">para você</span></span>`:''}</div><span class="rf-mut">Esperando ${esc(ha(p.espera_desde))}</span></div>
      <div class="rf-acao">${conf?`<button type="button" class="rf-btn rf-btn-conf" data-im="aceitar" data-v="${esc(p.id)}">Confirmar e atender</button><button type="button" class="rf-cancela" data-im="cancelar" data-v="${esc(p.id)}">Cancelar</button>`:`<button type="button" class="rf-btn" data-im="aceitar" data-v="${esc(p.id)}">Atender agora</button>`}</div></article>`);
   }
   return out.join('');
@@ -59,11 +62,21 @@ function pedidos(){
 function contaPedidos(){return mostrar()&&ativo()&&!IM.estado.ocupado?(IM.estado.pedidos||[]).length:0}
 
 // ── Assistente único ───────────────────────────────────────────────
+const MODS_TXT={chat:'Chat',video:'Vídeo',ambos:'Chat e vídeo'};
+function itemPrevia(r){
+  const ic={abrir:'+',fechar:'−',bloquear:'⦸',desbloquear:'↺'}[r.acao]||'';
+  if(r.contexto==='imediato'){
+    const t=r.acao==='desativar'?'Desligar':r.acao==='estender'?'+'+r.minutos+' min':(r.minutos>=60&&r.minutos%60===0?(r.minutos/60)+' h':r.minutos+' min');
+    return `<div class="as-item"><span class="as-ic im">${icon('activity')}</span><div class="as-item-t"><b>${esc(r.acao==='desativar'?'Imediato desligado':r.acao==='estender'?'Estender imediato':'Imediato agora')}</b>${r.modalidades?`<span class="rf-mut">${esc(r.modalidades.map(modNome).join(' e '))}</span>`:''}</div><span class="as-num">${esc(t)}</span></div>`;
+  }
+  const sub=[r.periodo,r.modalidade&&MODS_TXT[r.modalidade]].filter(Boolean).join(' · ');
+  return `<div class="as-item ${r.acao}"><span class="as-ic">${ic}</span><div class="as-item-t"><b>${esc(r.quando||r.texto)}</b>${sub?`<span class="rf-mut">${esc(sub)}</span>`:''}</div>${r.horarios!=null?`<span class="as-num">${r.horarios}<small>${r.horarios===1?'horário':'horários'}</small></span>`:''}</div>`;
+}
 function linhasPrevia(p){
   const grupos={agendamentos:[],imediato:[]};for(const r of p.resumo||[])grupos[r.contexto]?.push(r);
-  const g=(k,t)=>grupos[k].length?`<div class="as-ctx as-${k}"><span class="as-ctx-n">${t}</span>${grupos[k].map(r=>`<p>${esc(r.texto)}${r.horarios!=null?` <span class="rf-mut">· ${r.horarios} ${r.horarios===1?'horário':'horários'}</span>`:''}</p>`).join('')}</div>`:'';
-  const c=p.contagem||{},nums=[c.adicionar&&c.adicionar+' novos',c.remover&&c.remover+' removidos',c.modalidade&&c.modalidade+' mudam de modalidade',c.bloquear&&c.bloquear+' dias bloqueados',c.desbloquear&&c.desbloquear+' desbloqueados'].filter(Boolean).join(' · ');
-  return `${g('agendamentos','Agendamentos')}${g('imediato','Imediato')}${nums?`<p class="as-nums rf-mut">${esc(nums)}</p>`:''}${c.preservados?`<p class="im-aviso">${c.preservados===1?'1 consulta já marcada continua':c.preservados+' consultas já marcadas continuam'}. Só deixa de oferecer o horário.</p>`:''}${p.aviso_video?`<p class="rf-mut as-nota">${esc(p.aviso_video)}</p>`:''}`;
+  const g=(k,t)=>grupos[k].length?`<div class="as-ctx as-${k}"><span class="as-ctx-n">${t}</span>${grupos[k].map(itemPrevia).join('')}</div>`:'';
+  const c=p.contagem||{};
+  return `${g('agendamentos','Agendamentos')}${g('imediato','Imediato')}${c.preservados?`<p class="im-aviso">${c.preservados===1?'1 consulta já marcada continua':c.preservados+' consultas já marcadas continuam'}. Só deixa de oferecer o horário.</p>`:''}${p.aviso_video?`<p class="rf-mut as-nota">${esc(p.aviso_video)}</p>`:''}`;
 }
 function conversa(){
   const h=AS.historico.slice(-4).map(m=>`<div class="as-msg ${m.de}">${esc(m.texto)}</div>`).join('');
