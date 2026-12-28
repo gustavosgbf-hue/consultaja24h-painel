@@ -2,29 +2,113 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Vídeo · Ambiente de Testes · ConsultaJá24h</title>
+<meta name="theme-color" content="#0b1b15">
+<title>Sua consulta · ConsultaJá24h</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%}
-body{font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;background:#0b1410;color:#fff;display:flex;flex-direction:column;height:100dvh}
-header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
-.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(139,221,134,.15);color:#8bdd86}.sp{flex:1}
-button{font:inherit;border:0;border-radius:12px;padding:12px 16px;min-height:44px;cursor:pointer;background:rgba(255,255,255,.12);color:#fff}
-.pri{background:#1f9a59;font-weight:600}.dan{background:#a8322b}
-#call{flex:1;position:relative}
-#painel{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
-#painel h2{margin:0 0 8px;font-size:20px}#painel p{color:#b9cdc3;margin:0 0 16px}
-.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-a{color:#8bdd86}
-footer{padding:8px 14px calc(env(safe-area-inset-bottom) + 8px);font-size:12px;color:#7f948a}
+@font-face{font-family:Outfit;src:url('/assets/Outfit_400Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Outfit;src:url('/assets/Outfit_600SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:Outfit;src:url('/assets/Outfit_800ExtraBold.ttf') format('truetype');font-weight:800;font-display:swap}
+:root{--bg:#f3f5f2;--ink:#14251e;--mut:#5b6c64;--line:#dce5df;--acc:#17684d;--acc2:#9ad88c;--deep:#0b1b15;--bubble:#dcefe2}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font:16px/1.45 Outfit,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .35s cubic-bezier(.2,.9,.25,1.15),background-color .25s,opacity .25s}
+button:active{transform:scale(.94)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+
+/* topo */
+header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:var(--deep);color:#fff}
+.brand{font-weight:800;letter-spacing:-.045em;font-size:18px;white-space:nowrap}.brand i{font-style:normal;color:var(--acc2)}.brand small{font-size:12px;color:#a6b9ae;font-weight:600}
+.quem{display:flex;flex-direction:column;min-width:0;border-left:1px solid #2f4a3f;padding-left:12px}
+.quem b{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.quem small{font-size:12px;color:#a6b9ae}
+.sp{flex:1}
+.estado{font-size:12px;padding:4px 10px;border-radius:99px;background:rgba(154,216,140,.14);color:var(--acc2);white-space:nowrap}
+
+/* vídeo */
+#palco{position:relative;flex:0 0 auto;height:0;background:#06100c;overflow:hidden;transition:height .28s ease}
+body.emvideo #palco{height:min(56dvh,520px)}
+body.emvideo.compacto #palco{height:0}
+#call{position:absolute;inset:0}
+.vbar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:10px;background:linear-gradient(transparent,rgba(0,0,0,.55));z-index:2}
+.vbar button{background:rgba(255,255,255,.16);color:#fff;backdrop-filter:blur(6px);min-height:40px;padding:8px 14px;font-size:14px}
+.vbar .sair{background:#b33a2f}
+#mini{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 70px);z-index:30;background:var(--deep);color:#fff;border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#mini .ponto{width:8px;height:8px;border-radius:50%;background:#6fdc8c}
+
+/* chat */
+#chat{flex:1;min-height:0;display:flex;flex-direction:column}
+#msgs{flex:1;overflow:auto;padding:18px 16px 8px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.m{animation:entra .35s cubic-bezier(.2,.9,.25,1.15);align-self:flex-start;max-width:84%;padding:9px 13px 6px;border-radius:4px 16px 16px 16px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 3px rgba(22,60,33,.06);overflow-wrap:anywhere}
+.m.eu{align-self:flex-end;border-radius:16px 4px 16px 16px;background:var(--bubble);border-color:#cfe5d6}
+.m .t{white-space:pre-wrap}.m .h{display:block;text-align:right;font-size:11px;color:#6b7c73;margin-top:2px}
+.m.sys{align-self:center;background:transparent;border:0;box-shadow:none;color:var(--mut);font-size:13px;text-align:center;padding:2px 8px}
+.vazio{margin:auto;text-align:center;color:var(--mut);max-width:300px;font-size:15px}
+form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px 13px;font:inherit;font-size:16px;background:#f6f8f6;color:var(--ink)}
+form button{background:var(--acc);color:#fff;min-width:48px;padding:10px 14px}
+form button:disabled{opacity:.5}
+
+/* convite: o único momento com movimento, para chamar atenção */
+#convite{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;background:rgba(255,255,255,.78);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.85);border-radius:24px;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 18px 50px rgba(11,27,21,.25);padding:20px;max-width:440px;margin:0 auto;animation:sobe .5s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes sobe{from{transform:translateY(30px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+#convite .topo{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.anel{position:relative;width:52px;height:52px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#fff;flex-shrink:0}
+.anel::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--acc);opacity:.5;animation:pulso 1.6s ease-out infinite}
+@keyframes entra{from{transform:translateY(6px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+@keyframes pulso{from{transform:scale(.9);opacity:.6}to{transform:scale(1.35);opacity:0}}
+#convite h2{margin:0;font-size:18px;line-height:1.25}#convite p{margin:2px 0 0;color:var(--mut);font-size:14px}
+#convite .acoes{display:flex;gap:10px}#convite .acoes button{flex:1}
+.pri{background:var(--acc);color:#fff;font-weight:600}.sec{background:#eef3ef;color:var(--ink)}
+#aviso{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%);background:var(--deep);color:#fff;padding:10px 16px;border-radius:12px;z-index:50;font-size:14px;max-width:92vw;text-align:center}
+.rodape{font-size:12px;color:var(--mut);text-align:center;padding:0 16px 6px}
+@media (max-width:480px){.brand small{display:none}.brand{font-size:16px}.quem{padding-left:10px}.quem small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.estado{font-size:11px;padding:4px 8px}#convite .acoes button{font-size:15px;padding:10px 12px;white-space:nowrap}#convite h2{font-size:17px}.anel{width:46px;height:46px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (min-width:900px){
+  body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);grid-template-rows:auto 1fr}
+  header{grid-column:1/-1}
+  #palco,body.emvideo #palco{height:auto;grid-column:1;grid-row:2;margin:16px;border-radius:18px}
+  body:not(.emvideo) #palco{display:grid;place-items:center;background:#e8eee9}
+  body:not(.emvideo) #palco::before{content:"O vídeo aparece aqui quando o médico chamar e você aceitar.";color:var(--mut);font-size:15px;max-width:260px;text-align:center}
+  #chat{grid-column:2;grid-row:2;border-left:1px solid var(--line);background:#f8faf8}
+  #mini{display:none!important}
+}
 </style>
 </head>
 <body>
-<header><b>Consulta<span style="color:#8bdd86">Já</span>24h</b><span class="pill">Paciente · teste</span><span class="sp"></span><button id="sair" class="dan" hidden>Sair do vídeo</button></header>
-<main id="call"><div id="painel"><div><h2 id="tit">Aguardando o médico</h2><p id="sub">Se o médico iniciar uma videochamada, você será avisado aqui.</p><div class="row" id="acoes"></div></div></div></main>
-<footer>Ambiente de testes com paciente fictício. Sala privada, temporária e sem gravação. <a id="chat" href="#" target="_blank" rel="noopener">Abrir o chat da consulta</a></footer>
+<header>
+  <span class="brand">Consulta<i>Já</i><small>24h</small></span>
+  <div class="quem"><b id="medico">Sua consulta</b><small id="sub">Consulta · teste</small></div>
+  <span class="sp"></span>
+  <span class="estado" id="estado">Conectando…</span>
+</header>
+
+<section id="palco" aria-label="Videochamada">
+  <div id="call"></div>
+  <div class="vbar" id="vbar" hidden>
+    <button type="button" id="btnCompactar" aria-label="Ocultar vídeo e ver o chat">Ver o chat</button>
+    <button type="button" class="sair" id="btnSair">Sair do vídeo</button>
+  </div>
+</section>
+<button type="button" id="mini" hidden><span class="ponto" aria-hidden="true"></span>Voltar ao vídeo</button>
+
+<section id="chat" aria-label="Conversa com o médico">
+  <div id="msgs" role="log" aria-live="polite"><div class="vazio">Sua conversa com o médico aparece aqui.</div></div>
+  <div class="rodape">Sala privada e temporária, sem gravação.</div>
+  <form id="fEnvio"><input id="txt" autocomplete="off" placeholder="Escreva sua mensagem" aria-label="Mensagem" enterkeyhint="send"><button type="submit" id="btnEnviar" aria-label="Enviar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button></form>
+</section>
+
+<div id="convite" role="dialog" aria-modal="false" aria-labelledby="convTit" hidden>
+  <div class="topo">
+    <div class="anel" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="14" rx="3"/><path d="m17 9 4-2v10l-4-2"/></svg></div>
+    <div><h2 id="convTit">Seu médico está chamando por vídeo</h2><p>Você pode entrar agora ou continuar pelo chat.</p></div>
+  </div>
+  <div class="acoes"><button type="button" class="sec" id="btnRecusar">Continuar no chat</button><button type="button" class="pri" id="btnAceitar">Entrar no vídeo</button></div>
+</div>
+<div id="aviso" role="status" hidden></div>
+
 <script src="https://unpkg.com/@daily-co/daily-js@0.96.0/dist/daily-iframe.js"></script>
 <script>
 {
@@ -33,40 +117,64 @@ const h=new URLSearchParams(location.hash.slice(1));const id=h.get('id')||'';let
 try{if(k)sessionStorage.setItem('cjk'+id,k);else k=sessionStorage.getItem('cjk'+id)||''}catch(_){}
 if(!k&&/^-\d+$/.test(id)){location.replace('/consulta-teste.html#id='+encodeURIComponent(id))}
 if(k)history.replaceState(null,'',location.pathname+'#id='+encodeURIComponent(id));
-document.getElementById('chat').href='https://consultaja24h.com.br/atendimento/?consulta='+encodeURIComponent(id)+'&cj_teste=1#k='+encodeURIComponent(k);
 const $=s=>document.getElementById(s);
 const api=(p,o={})=>fetch(API+p,Object.assign({headers:{'X-Teste-Chave':k,'Content-Type':'application/json'}},o)).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'Erro'),{status:r.status});return d});
-let frame=null,seqVisto=0,estado='inativo',titulo=document.title,pisca=null;
-function painel(t,s,botoes){$('painel').style.display='grid';$('sair').hidden=true;$('tit').textContent=t;$('sub').textContent=s;const a=$('acoes');a.innerHTML='';(botoes||[]).forEach(([txt,cls,fn])=>{const b=document.createElement('button');b.textContent=txt;b.className=cls;b.onclick=fn;a.appendChild(b)})}
-function avisar(){ // aviso também com a aba em segundo plano
-  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(_){}
-  clearInterval(pisca);let on=false;pisca=setInterval(()=>{document.title=(on=!on)?'📹 Médico chamando':titulo},900);
-  try{if('Notification'in window&&Notification.permission==='granted'&&document.hidden){const n=new Notification('ConsultaJá24h',{body:'O médico quer iniciar uma videochamada. Toque para responder.',tag:'video'+id,requireInteraction:true});n.onclick=()=>{focus();n.close()}}}catch(_){}
+const aviso=(t,ms=3500)=>{const a=$('aviso');a.textContent=t;a.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.hidden=true,ms)};
+const hora=m=>m.criado_em&&!isNaN(Date.parse(m.criado_em))?new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Fortaleza'}).format(new Date(m.criado_em)):'';
+const estadoTxt=t=>{$('estado').textContent=t};
+
+/* chat */
+let assinatura='',podeEnviar=false;
+async function chat(){
+  try{const d=await api('/api/chat/'+id);const ms=d.mensagens||[];const s=JSON.stringify(ms.map(m=>[m.id,m.texto]));if(s===assinatura)return;assinatura=s;
+    const box=$('msgs');const fim=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.innerHTML='';
+    if(!ms.length){box.innerHTML='<div class="vazio">Sua conversa com o médico aparece aqui.</div>'}
+    ms.forEach(m=>{const t=String(m.texto||''),sys=/^(?:📹\s*)?Videochamada (?:solicitada|encerrada)/i.test(t);const e=document.createElement('div');e.className='m'+(sys?' sys':m.autor==='paciente'?' eu':'');
+      const tx=document.createElement('span');tx.className='t';tx.textContent=sys?t.replace(/^📹\s*/,'').replace(/ Toque em Aceitar para entrar\.?/i,''):t;e.appendChild(tx);
+      if(!sys){const hh=document.createElement('span');hh.className='h';hh.textContent=hora(m);e.appendChild(hh)}box.appendChild(e)});
+    if(fim)box.scrollTop=box.scrollHeight;
+  }catch(e){if(e.status===401)estadoTxt('Link inválido')}
 }
+$('fEnvio').onsubmit=async e=>{e.preventDefault();const t=$('txt').value.trim();if(!t)return;$('txt').value='';$('btnEnviar').disabled=true;
+  try{await api('/api/chat/enviar',{method:'POST',body:JSON.stringify({atendimentoId:Number(id),autor:'paciente',texto:t})});await chat()}
+  catch(err){if(!$('txt').value)$('txt').value=t;aviso(err.status===403?'O chat abre quando o médico iniciar a consulta.':err.message)}
+  finally{$('btnEnviar').disabled=false}};
+
+/* vídeo */
+let frame=null,seqVisto=0,estado='inativo',titulo=document.title,pisca=null,respondendo=false;
+function modoVideo(on){document.body.classList.toggle('emvideo',on);$('vbar').hidden=!on;if(!on){document.body.classList.remove('compacto');$('mini').hidden=true}}
+function compactar(on){document.body.classList.toggle('compacto',on);$('mini').hidden=!on;if(on)$('msgs').scrollTop=$('msgs').scrollHeight}
+$('btnCompactar').onclick=()=>compactar(true);$('mini').onclick=()=>compactar(false);
+function avisar(){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(_){}clearInterval(pisca);let on=false;pisca=setInterval(()=>{document.title=(on=!on)?'📹 Médico chamando':titulo},900);
+  try{if('Notification'in window&&Notification.permission==='granted'&&document.hidden){const n=new Notification('ConsultaJá24h',{body:'Seu médico está chamando por vídeo.',tag:'video'+id,requireInteraction:true});n.onclick=()=>{focus();n.close()}}}catch(_){}}
 function pararAviso(){clearInterval(pisca);document.title=titulo}
-function botaoAvisos(){if(!('Notification'in window)||Notification.permission!=='default')return[];return[['Ativar avisos neste aparelho','',async()=>{try{await Notification.requestPermission()}catch(_){}render()}]]}
 async function entrar(d){
-  painel('Entrando…','Permita câmera e microfone quando o navegador pedir.');
+  estadoTxt('Entrando no vídeo…');modoVideo(true);compactar(false);
   if(!frame){frame=DailyIframe.createFrame($('call'),{lang:'pt-BR',showLeaveButton:false,iframeStyle:{position:'absolute',inset:'0',width:'100%',height:'100%',border:'0'}});
-    frame.on('joined-meeting',()=>{$('painel').style.display='none';$('sair').hidden=false});
-    frame.on('left-meeting',()=>{$('sair').hidden=true;try{frame.destroy()}catch(_){}frame=null;checar()});
-    frame.on('network-connection',e=>{if(e.event==='interrupted')painel('Conexão instável','Tentando reconectar…')});
-    frame.on('error',()=>{try{frame.destroy()}catch(_){}frame=null;checar()});}
-  try{await frame.join({url:d.url,token:d.token})}catch(e){painel('Não foi possível entrar','Verifique a internet e as permissões de câmera e microfone.',[['Tentar de novo','pri',reconectar]])}
+    frame.on('joined-meeting',()=>estadoTxt('Em vídeo'));
+    frame.on('left-meeting',()=>{try{frame.destroy()}catch(_){}frame=null;modoVideo(false);checar()});
+    frame.on('network-connection',e=>{if(e.event==='interrupted')estadoTxt('Reconectando…');else if(e.event==='connected')estadoTxt('Em vídeo')});
+    frame.on('error',()=>{try{frame.destroy()}catch(_){}frame=null;modoVideo(false);aviso('O vídeo caiu. Se o médico chamar de novo, avisamos aqui.');checar()});}
+  try{await frame.join({url:d.url,token:d.token})}catch(e){modoVideo(false);aviso('Não foi possível entrar. Verifique a internet e a permissão de câmera e microfone.',6000)}
 }
-async function reconectar(){try{entrar(await api('/api/admin/modo-teste/video/'+id+'/entrar',{method:'POST'}))}catch(e){checar()}}
-async function responder(aceitar){pararAviso();try{const d=await api('/api/admin/modo-teste/video/'+id+'/responder',{method:'POST',body:JSON.stringify({aceitar})});if(aceitar)entrar(d);else{estado='recusado';render()}}catch(e){painel('Convite expirado',e.message,[]);setTimeout(checar,2500)}}
-function render(){
-  if(frame)return;
-  if(estado==='chamando')return painel('O médico quer iniciar uma videochamada','Você pode aceitar ou continuar pelo chat.',[['Aceitar vídeo','pri',()=>responder(true)],['Continuar pelo chat','',()=>responder(false)]]);
-  if(estado==='em_chamada')return painel('Videochamada em andamento','Você saiu da chamada. Pode voltar a qualquer momento.',[['Voltar à chamada','pri',reconectar]]);
-  if(estado==='encerrado')return painel('Vídeo encerrado','A consulta continua pelo chat.',botaoAvisos());
-  if(estado==='recusado')return painel('Combinado','A consulta continua pelo chat. Se o médico chamar de novo, avisamos aqui.',botaoAvisos());
-  painel('Aguardando o médico','Se o médico iniciar uma videochamada, você será avisado aqui.',botaoAvisos());
+async function responder(aceitar){if(respondendo)return;respondendo=true;pararAviso();$('convite').hidden=true;
+  try{const d=await api('/api/admin/modo-teste/video/'+id+'/responder',{method:'POST',body:JSON.stringify({aceitar})});if(aceitar)entrar(d);else{estado='recusado';estadoTxt('Consulta pelo chat');chat()}}
+  catch(e){aviso('O convite expirou. Se o médico chamar de novo, avisamos aqui.',5000);checar()}finally{respondendo=false}}
+$('btnAceitar').onclick=()=>responder(true);$('btnRecusar').onclick=()=>responder(false);
+$('btnSair').onclick=()=>{if(frame)frame.leave()};
+async function reconectar(){try{entrar(await api('/api/admin/modo-teste/video/'+id+'/entrar',{method:'POST'}))}catch(_){checar()}}
+async function checar(){
+  try{const e=await api('/api/admin/modo-teste/video/'+id+'/estado');if(e.medico){$('medico').textContent=e.medico}
+    const novo=e.status==='chamando'&&e.seq!==seqVisto;estado=e.status;
+    if(frame&&['encerrado','recusado'].includes(estado)){try{frame.leave();frame.destroy()}catch(_){}frame=null;modoVideo(false);aviso('O médico encerrou o vídeo. A consulta continua pelo chat.',5000)}
+    if(novo){seqVisto=e.seq;avisar()}
+    $('convite').hidden=!(estado==='chamando'&&!frame);if(estado!=='chamando')pararAviso();
+    if(!frame){if(estado==='em_chamada'){estadoTxt('Vídeo em andamento');aviso('Você saiu do vídeo.',2000);reconectarOferta()}else if(estado==='chamando')estadoTxt('Médico chamando');else estadoTxt('Consulta pelo chat')}
+  }catch(e){if(e.status===401){estadoTxt('Link inválido');$('msgs').innerHTML='<div class="vazio">Este link não é válido. Use o link copiado no Ambiente de Testes do painel.</div>'}}
 }
-async function checar(){try{const e=await api('/api/admin/modo-teste/video/'+id+'/estado');const novo=e.status==='chamando'&&e.seq!==seqVisto;estado=e.status;if(frame){let morto=estado==='encerrado'||estado==='recusado';try{morto=morto||(frame.isDestroyed&&frame.isDestroyed())||['left-meeting','error'].includes(frame.meetingState())}catch(_){morto=true}if(morto){try{frame.destroy()}catch(_){}frame=null}}if(novo){seqVisto=e.seq;avisar()}if(estado!=='chamando')pararAviso();render()}catch(e){if(e.status===401)painel('Link inválido','Use o link copiado no Ambiente de Testes do painel.')}}
-$('sair').onclick=()=>{if(frame)frame.leave()};
-setInterval(checar,2500);checar();
+let ofertaFeita=false;
+function reconectarOferta(){if(ofertaFeita)return;ofertaFeita=true;const b=document.createElement('button');b.className='pri';b.textContent='Voltar ao vídeo';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:35';b.onclick=()=>{b.remove();ofertaFeita=false;reconectar()};document.body.appendChild(b);setTimeout(()=>{b.remove();ofertaFeita=false},20000)}
+setInterval(checar,2500);checar();setInterval(chat,3000);chat();
 }
 </script>
 </body>
