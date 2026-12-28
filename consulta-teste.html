@@ -61,32 +61,44 @@ header button.pri{background:#9ad88c;color:#102a1c;border-color:#9ad88c}
 #viewer{background:#f7f9f7;border:1px dashed #d8e3db;min-height:240px}.docempty{min-height:240px;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;color:var(--mut);padding:25px}.docempty b{color:var(--ink);font-weight:600}.docempty span{font-size:13px}
 .lista button{display:flex;justify-content:flex-start;align-items:center;gap:8px}
 @media(max-width:820px){#corpo{grid-template-columns:1fr}#dtabs{display:none}.chatheading{display:none}header{padding:10px 12px;gap:8px}.brand{font-size:17px}.hperson{padding-left:8px}.hperson small{display:none}.hperson b{font-size:13px}.st{font-size:10px}#msgs{padding:14px}.pane{padding:14px}.m{max-width:88%}.envio{padding:8px}}
+
+/* Revisão visual: alinhado ao painel dos generalistas */
+header{gap:12px}
+.voltar{display:inline-flex;align-items:center;gap:4px;color:#cfe0d7;text-decoration:none;font-size:13px;padding:6px 10px 6px 6px;border-radius:10px;border:1px solid #2f4a3f}
+.voltar:hover{background:rgba(255,255,255,.06);color:#fff}
+button.ghost{background:transparent;color:#e6efe9;border-color:#3a574b}button.ghost:hover{background:rgba(255,255,255,.07)}
+header button{min-height:42px;padding:8px 14px;font-weight:600}
+#timer{font-variant-numeric:tabular-nums}
+.pane label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-top:4px}
+.pane textarea{background:#fbfcfb;border-color:var(--line);line-height:1.5;resize:vertical}
+.pane textarea:focus{outline:2px solid #bfe3c8;border-color:#7fbf95}
+.memedinfo{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--soft);color:#1f5a3f;font-size:13px}
+#salvo{margin-top:-4px}
+@media(max-width:820px){.voltar span{display:none}.voltar{padding:6px}header button span{display:none}header button{padding:8px 10px}}
 </style>
 </head>
 <body>
-<header><span class="brand">Consulta<i>Já</i><small>24h</small></span><div class="hperson"><b id="nome">Consulta de teste</b><small>Especialistas · Ambiente de testes</small></div><span class="st" id="st">Ambiente de testes</span><span class="sp"></span>
-<button id="btnVideo" class="pri"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="3"/><path d="m17 9 4-2v10l-4-2"/></svg> Vídeo</button><button id="btnFimVideo" class="dan" hidden>Encerrar vídeo</button></header>
-<div id="mobtabs" class="tabs" hidden><button data-m="chat" class="on">Chat</button><button data-m="exames">Exames</button><button data-m="pront">Prontuário</button><button data-m="memed">Memed</button></div>
+<header><a class="voltar" id="voltar" href="/" target="_blank" rel="noopener" title="Abrir o painel (agenda, perfil e fila) sem sair da consulta" aria-label="Abrir o painel em outra aba"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Painel</span></a><span class="brand">Consulta<i>Já</i><small>24h</small></span><div class="hperson"><b id="nome">Consulta de teste</b><small><span id="esp">Especialista</span> · Ambiente de testes · <span id="timer">00:00</span></small></div><span class="st" id="st">Ambiente de testes</span><span class="sp"></span>
+<button id="btnMemed" class="ghost" title="Receitas, atestados e exames"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 15h6M12 12v6"/></svg> <span>Prescrever</span></button><button id="btnVideo" class="pri"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="3"/><path d="m17 9 4-2v10l-4-2"/></svg> <span>Iniciar vídeo</span></button><button id="btnFimVideo" class="dan" hidden>Encerrar vídeo</button></header>
+<div id="mobtabs" class="tabs" hidden><button data-m="chat" class="on">Chat</button><button data-m="pront">Prontuário</button><button data-m="exames">Exames</button></div>
 <main id="corpo">
   <section class="col chat on"><div class="chatheading">Conversa com o paciente <small>Atendimento de teste</small></div><div id="msgs" role="log" aria-label="Mensagens da consulta"></div><form class="envio" id="fEnvio"><button type="button" id="clipLocal" title="Abrir anexo fictício localmente" aria-label="Abrir anexo fictício localmente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 11-9 9a6 6 0 0 1-8-8l10-10a4 4 0 0 1 6 6L10 18a2 2 0 0 1-3-3l9-9"/></svg></button><input id="txt" placeholder="Escreva uma mensagem..." autocomplete="off"><button type="submit" class="pri" aria-label="Enviar mensagem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></form></section>
   <section class="col ferr">
-    <div class="tabs" id="dtabs"><button data-t="exames" class="on">Exames</button><button data-t="pront">Prontuário</button><button data-t="memed">Memed</button></div>
-    <div class="pane on" id="p-exames">
+    <div class="tabs" id="dtabs"><button data-t="pront" class="on">Prontuário</button><button data-t="exames">Exames</button></div>
+    <div class="pane" id="p-exames">
       <div class="vbar"><label>Arquivos do paciente</label><span class="sp"></span><label><input type="file" id="arqLocal" accept="image/*,application/pdf" hidden><span style="text-decoration:underline;cursor:pointer">Abrir arquivo de teste</span></label></div>
       <div class="lista" id="lista"><div style="color:var(--mut)">Nenhum arquivo enviado nesta consulta.</div></div>
       <div class="vbar" id="vctl" hidden><button id="zMenos">−</button><span id="zVal">100%</span><button id="zMais">+</button><button id="pAnt">‹</button><span id="pg"></span><button id="pProx">›</button><button id="ampliar">Ampliar</button></div>
       <div id="viewer"><div class="docempty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg><b>Nenhum exame aberto</b><span>Selecione um arquivo fictício para testar o visualizador.</span></div></div>
     </div>
-    <div class="pane" id="p-pront">
+    <div class="pane on" id="p-pront">
+      <p class="memedinfo" id="memedMsg" hidden></p>
       <label>Queixa e história</label><textarea data-p="hda"></textarea>
       <label>Exame / observações na teleconsulta</label><textarea data-p="exame"></textarea>
       <label>Hipóteses e conduta</label><textarea data-p="conduta"></textarea>
       <div style="font-size:12px;color:var(--mut)" id="salvo">Salva automaticamente.</div>
     </div>
-    <div class="pane" id="p-memed">
-      <p>Prescrição na Memed de homologação (sem validade jurídica). O vídeo e o chat continuam ativos.</p>
-      <button class="pri" id="btnMemed">Abrir Memed</button><p id="memedMsg" style="color:var(--mut)"></p>
-    </div>
+
   </section>
 </main>
 <div id="pip"><div id="pipbar"><span id="pipst">Vídeo</span><span class="sp"></span><button id="pMin" title="Minimizar">–</button><button id="pMax" title="Ampliar">⤢</button></div><div id="pipcall"></div></div>
@@ -124,7 +136,7 @@ async function chat(){
         const e=document.createElement('div'), eu=m.autor==='medico', texto=m.texto||'', sys=/^(?:📹\s*)?Videochamada (?:solicitada|encerrada)/i.test(texto);
         e.className='m'+(sys?' sys':eu?' eu':'');
         if(sys)e.insertAdjacentHTML('beforeend',icons.video);
-        const msg=document.createElement('div');msg.className='mtext';msg.textContent=sys?texto.replace(/^📹\s*/,''):texto;e.appendChild(msg);
+        const msg=document.createElement('div');msg.className='mtext';msg.textContent=sys?texto.replace(/^📹\s*/,'').replace(/ Toque em Aceitar para entrar\.?/i,''):texto;e.appendChild(msg);
         if(m.arquivo_url){const a=document.createElement('a');a.href='#';a.insertAdjacentHTML('beforeend',icons.clip);a.append(document.createTextNode(' '+(m.arquivo_nome||'arquivo')));a.onclick=ev=>{ev.preventDefault();abrirUrl(m.arquivo_url,m.arquivo_tipo,m.arquivo_nome)};e.appendChild(a)}
         const meta=document.createElement('span');meta.className='mmeta';meta.textContent=hora(m);
         if(eu&&!sys){const ck=document.createElement('span');ck.title=m.lido_paciente_em?'Lido pelo paciente':'Mensagem registrada';ck.setAttribute('aria-label',ck.title);ck.className=m.lido_paciente_em?'read':'';ck.innerHTML=m.lido_paciente_em?icons.double:icons.check;meta.appendChild(ck)}
@@ -163,11 +175,11 @@ async function salvarP(){const o={};campos.forEach(c=>o[c.dataset.p]=c.value);tr
 let memedPronta=false;
 $('btnMemed').onclick=async()=>{
   if(memedPronta&&window.MdHub){MdHub.module.show('plataforma.prescricao');return}
-  $('memedMsg').textContent='Carregando a Memed de homologação…';
+  $('memedMsg').hidden=false;$('memedMsg').textContent='Abrindo a Memed (homologação, sem validade jurídica)…';
   try{const d=await api('/api/admin/modo-teste/memed/token');const s=document.createElement('script');s.src=d.script;s.dataset.token=d.token;s.dataset.color='#1f9a59';
     s.onload=()=>{MdSinapsePrescricao.event.add('core:moduleInit',async m=>{if(m.name!=='plataforma.prescricao')return;memedPronta=true;
       try{await MdHub.command.send('plataforma.prescricao','setPaciente',{idExterno:'teste'+id,nome:$('nome').textContent||'Paciente de teste'})}catch(_){}
-      MdHub.module.show('plataforma.prescricao');$('memedMsg').textContent='Memed aberta. O vídeo continua no miniplayer.'})};
+      MdHub.module.show('plataforma.prescricao');$('memedMsg').textContent='Memed aberta. O vídeo e o chat continuam ativos.'})};
     s.onerror=()=>$('memedMsg').textContent='Não carregou o script da Memed.';document.body.appendChild(s);
   }catch(e){$('memedMsg').textContent=e.message}
 };
@@ -206,6 +218,8 @@ async function fimVideo(silencioso){emChamada=false;clearInterval(poll);try{if(f
 $('btnFimVideo').onclick=()=>fimVideo(false);
 addEventListener('beforeunload',e=>{if(emChamada){e.preventDefault();e.returnValue=''}});
 
+/* cronômetro da consulta */
+const t0=Date.now();setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);
 /* nome do paciente fictício */
 api('/api/admin/modo-teste/atendimentos').then(d=>{const a=(d.atendimentos||[]).find(x=>String(x.id)===id);if(a){$('nome').textContent=a.nome;$('st').textContent=a.status==='assumido'?'Consulta em andamento':'Ambiente de testes'}}).catch(()=>{});
 }
