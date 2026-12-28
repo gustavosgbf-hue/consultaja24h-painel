@@ -39,13 +39,13 @@ header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset
 .fw-bar .fim-video,.fim-video{width:auto!important;padding:0 12px!important;background:#b33a2f!important;color:#fff!important;font-weight:600;font-size:12.5px}
 
 /* barra de ferramentas: uma ação = uma janela */
-.dock{position:relative;display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--glass-dark);border:1px solid rgba(255,255,255,.10)}
-.dock button{position:relative;z-index:1;color:#d6e4dc;font-weight:600;font-size:14px;padding:8px 12px;min-height:38px}
+.dock{position:relative;display:flex;gap:2px;padding:3px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.dock button{position:relative;z-index:1;color:#a9bcb2;font-weight:500;font-size:14px;padding:7px 12px;min-height:36px;border-radius:11px}
+.dock button:hover{color:#fff}
 .dock button svg{opacity:.9}
-.dock button.on{color:#0f2a1c}
-.dock button.on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:12px;background:linear-gradient(180deg,#bfe9b3,#9ad88c);box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 4px 14px rgba(154,216,140,.35);animation:pill .45s var(--spring)}
-.dock button.chamando::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#f0c36b;animation:bip 1s ease-in-out infinite}
-@keyframes pill{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.dock button.on{color:#fff;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
+.dock button.chamando::after{content:"";position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:#e8b65c;animation:bip 1.2s ease-in-out infinite}
+@keyframes pill{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes bip{50%{opacity:.25}}
 
 /* chat */
@@ -135,7 +135,7 @@ main{flex:1;min-height:0;display:flex;justify-content:center;padding:14px 14px 0
 <section class="fw glass fechada" id="w-video" data-w="video" aria-label="Vídeo">
   <div class="fw-bar"><b>Vídeo</b><small id="pipst">Pronto para chamar</small><span class="sp"></span>
     <button type="button" class="fim-video" id="btnFimVideo" hidden title="Encerrar o vídeo e seguir pelo chat">Encerrar</button><button type="button" data-a="min" title="Minimizar" aria-label="Minimizar">–</button><button type="button" data-a="max" title="Ampliar" aria-label="Ampliar">⤢</button></div>
-  <div class="fw-body"><div id="call"></div><div class="vazio-video" id="vazioVideo"><div><p style="margin:0 0 12px">O paciente recebe um convite e escolhe entrar no vídeo ou seguir no chat.</p><button type="button" id="btnChamar" style="background:var(--acc2);color:#0f2a1c;font-weight:600">Chamar paciente</button></div></div></div>
+  <div class="fw-body"><div id="call"></div><div class="vazio-video" id="vazioVideo"><div><p style="margin:0 0 12px">O paciente recebe um convite e escolhe entrar no vídeo ou seguir no chat.</p><button type="button" id="btnChamar" style="background:#fff;color:#0f2a1c;font-weight:600">Chamar paciente</button></div></div></div>
   <div class="fw-res" aria-hidden="true"></div>
 </section>
 <section class="fw glass fechada" id="w-receita" data-w="receita" aria-label="Receita">
