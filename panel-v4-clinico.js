@@ -111,27 +111,43 @@ function garantirJanelaReceita(id){
 }
 function carregarReceita(){const el=janela('receita');if(!el||el.querySelector('iframe'))return;el.querySelector('.cx-body').innerHTML='<iframe class="cx-frame" title="Prescrição Memed" src="/panel-v4-specialist-view.html?v=4&clinical='+encodeURIComponent(receitaDe)+'"></iframe>'}
 
-/* ── upgrade pedido pelo paciente ───────────────── */
+/* ── mudança de chat para vídeo ─────────────────── */
 let pollUp=null,upAtual='';
+const brl=c=>((Number(c)||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const primeiroNome=()=>String(clinical?.paciente_nome||'A paciente').trim().split(/\s+/)[0];
+function contar(el,de,ate){if(!el)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=brl(ate);return}const t0=performance.now(),d=900;const passo=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=brl(de+(ate-de)*e);if(k<1)requestAnimationFrame(passo)};requestAnimationFrame(passo)}
+function cartaoUpgrade(r){
+  const nome=esc(primeiroNome()),ganho=Math.max(0,(r.repasse_video_centavos||0)-(r.repasse_atual_centavos||0));
+  const valores=`<div class="up-valor"><span class="up-de">${esc(brl(r.repasse_atual_centavos))}</span><span class="up-seta" aria-hidden="true">→</span><strong class="up-para" data-de="${r.repasse_atual_centavos||0}" data-para="${r.repasse_video_centavos||0}">${esc(brl(r.repasse_video_centavos))}</strong><span class="up-ganho">+${esc(brl(ganho))} nesta consulta</span></div>`;
+  const chats=`<p class="up-chats">${r.outros_chats?`Você tem ${r.outros_chats} ${r.outros_chats===1?'outro chat':'outros chats'} em andamento agora.`:'Você não tem outros chats em andamento agora.'}</p>`;
+  if(r.status==='solicitado')return `<section class="up-card vivo" aria-live="polite"><div class="up-topo"><span class="up-ic">${ICON.video}</span><div><strong>${nome} quer mudar para vídeo</strong><span>Ela paga a diferença de ${esc(brl(r.diferenca_centavos))} depois que você aceitar.</span></div></div>${valores}${chats}<div class="up-acoes"><button type="button" class="up-nao" data-cx-up="false">Seguir no chat</button><button type="button" class="up-sim" data-cx-up="true">Aceitar vídeo</button></div></section>`;
+  if(r.status==='aceito')return `<section class="up-card calmo"><div class="up-topo"><span class="up-ic">${ICON.video}</span><div><strong>Aguardando o pagamento de ${nome}</strong><span>O botão de vídeo acende aqui assim que o pagamento for confirmado. O chat segue normal.</span></div></div></section>`;
+  if(r.status==='sugerido')return `<section class="up-card calmo"><div class="up-topo"><span class="up-ic">${ICON.video}</span><div><strong>Sugestão enviada</strong><span>${nome} vê a opção de vídeo no chat e decide. Se ela aceitar, paga a diferença e o vídeo libera.</span></div></div></section>`;
+  if(r.status==='recusado_paciente')return `<section class="up-card calmo"><div class="up-topo"><span class="up-ic">${ICON.notas}</span><div><strong>${nome} prefere seguir no chat</strong><span>A consulta continua por aqui.</span></div></div></section>`;
+  if(r.status==='nenhum'&&r.pode_sugerir)return `<section class="up-sugerir"><span>${nome} pode mudar para vídeo. Para você, ${esc(brl(r.repasse_atual_centavos))} vira <b>${esc(brl(r.repasse_video_centavos))}</b>.</span><button type="button" class="up-link" data-cx-sugerir>Sugerir vídeo</button></section>`;
+  return '';
+}
 async function verUpgrade(id){
   try{const r=await api('/api/especialista/v4/consulta/'+encodeURIComponent(id)+'/upgrade/medico',{},false);
     if(Number(S.selected)!==Number(id))return;
     if(r.modalidade==='video'&&clinical&&clinical.modalidade!=='video'){clinical.modalidade='video';clearInterval(pollUp);toast('Pagamento confirmado. O vídeo está liberado.');return reloadClinical()}
-    const box=$('cx-upgrade');if(!box)return;const chaveUp=r.status+':'+r.diferenca_centavos;if(chaveUp===upAtual)return;upAtual=chaveUp;
-    const valor=(Number(r.diferenca_centavos)||0)/100;const brl=valor.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-    box.innerHTML=r.status==='solicitado'?`<div class="cx-pedido"><div><strong>O paciente pediu para mudar para vídeo</strong><span>Ele paga a diferença de ${esc(brl)} antes de liberar.</span></div><div class="cx-pedido-acoes"><button type="button" class="btn sm" data-cx-up="false">Recusar</button><button type="button" class="btn sm primary" data-cx-up="true">Aceitar</button></div></div>`
-      :r.status==='aceito'?`<div class="cx-pedido calmo"><div><strong>Aguardando o pagamento do paciente</strong><span>O vídeo libera aqui assim que o Pix for confirmado.</span></div></div>`:'';
+    const box=$('cx-upgrade');if(!box)return;const chaveUp=[r.status,r.pode_sugerir,r.outros_chats,r.diferenca_centavos].join(':');if(chaveUp===upAtual)return;upAtual=chaveUp;
+    box.innerHTML=cartaoUpgrade(r);const para=box.querySelector('.up-para');if(para&&r.status==='solicitado')contar(para,Number(para.dataset.de),Number(para.dataset.para));
+    if(['recusado','recusado_paciente'].includes(r.status))clearInterval(pollUp);
   }catch(_){}
 }
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-cx-up]');if(!b||!S.selected)return;b.disabled=true;
-  try{await api('/api/especialista/v4/consulta/'+encodeURIComponent(S.selected)+'/upgrade/responder',{method:'POST',json:{aceitar:b.dataset.cxUp==='true'}},false);upAtual='';toast(b.dataset.cxUp==='true'?'Mudança aceita. Aguardando o pagamento.':'Pedido recusado. A consulta segue pelo chat.');verUpgrade(S.selected)}
+document.addEventListener('click',async e=>{
+  const sug=e.target.closest('[data-cx-sugerir]');
+  if(sug&&S.selected){sug.disabled=true;try{await api('/api/especialista/v4/consulta/'+encodeURIComponent(S.selected)+'/upgrade/sugerir',{method:'POST'},false);upAtual='';verUpgrade(S.selected)}catch(err){toast(err.message);sug.disabled=false}return}
+  const b=e.target.closest('[data-cx-up]');if(!b||!S.selected)return;b.disabled=true;
+  try{await api('/api/especialista/v4/consulta/'+encodeURIComponent(S.selected)+'/upgrade/responder',{method:'POST',json:{aceitar:b.dataset.cxUp==='true'}},false);upAtual='';toast(b.dataset.cxUp==='true'?'Aceito. Avisamos quando ela pagar.':'Ok, a consulta segue pelo chat.');verUpgrade(S.selected)}
   catch(err){toast(err.message);b.disabled=false}});
 
 /* ── preferência de upgrade no perfil ───────────── */
 async function montarPreferencia(box){
   box.dataset.ok='1';
   try{const r=await api('/api/especialista/v4/preferencias',{},false);
-    box.innerHTML=`<section class="card cx-pref"><label class="cx-switch"><input type="checkbox" id="cx-aceita-upgrade" ${r.aceita_upgrade?'checked':''}><span><strong>Aceitar mudança de chat para vídeo</strong><small>Durante uma consulta por chat, o paciente pode pedir para mudar para vídeo e pagar a diferença. Desligado, ele não vê essa opção.</small></span></label></section>`;
+    box.innerHTML=`<section class="card cx-pref"><label class="cx-switch"><input type="checkbox" id="cx-aceita-upgrade" ${r.aceita_upgrade?'checked':''}><span><strong>Aceitar mudança de chat para vídeo</strong><small>Em consultas por chat, a paciente pode pedir vídeo e pagar a diferença, e você também pode sugerir. Você aceita ou recusa caso a caso. Desligado, a paciente não vê essa opção.</small></span></label></section>`;
     $('cx-aceita-upgrade').onchange=async ev=>{const v=ev.target.checked;ev.target.disabled=true;try{await api('/api/especialista/v4/preferencias',{method:'PATCH',json:{aceita_upgrade:v}},false);toast(v?'Mudança para vídeo ativada.':'Mudança para vídeo desativada.')}catch(err){ev.target.checked=!v;toast(err.message)}finally{ev.target.disabled=false}};
   }catch(_){box.innerHTML=''}
 }
