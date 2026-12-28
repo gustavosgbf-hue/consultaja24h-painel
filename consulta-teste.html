@@ -115,7 +115,6 @@ main{flex:1;min-height:0;display:flex;justify-content:center;padding:14px 14px 0
   <nav class="dock" aria-label="Ferramentas da consulta">
     <button type="button" data-w="video" id="bVideo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="3"/><path d="m17 9 4-2v10l-4-2"/></svg><span>Vídeo</span></button>
     <button type="button" data-w="receita"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 15h6M12 12v6"/></svg><span>Receita</span></button>
-    <button type="button" data-w="exames"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.6-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg><span>Exames</span></button>
     <button type="button" data-w="notas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Prontuário</span></button>
   </nav>
 </header>
@@ -124,7 +123,7 @@ main{flex:1;min-height:0;display:flex;justify-content:center;padding:14px 14px 0
   <section class="chat glass" aria-label="Conversa com o paciente">
     <div id="msgs" role="log" aria-label="Mensagens da consulta"></div>
     <form class="envio" id="fEnvio">
-      <button type="button" class="clip" id="clipLocal" title="Abrir anexo fictício localmente" aria-label="Abrir anexo fictício localmente"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.6-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
+      <button type="button" class="clip" id="clipLocal" title="Enviar foto ou PDF ao paciente" aria-label="Enviar foto ou PDF ao paciente"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.6-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
       <input id="txt" autocomplete="off" placeholder="Escreva uma mensagem" aria-label="Mensagem" enterkeyhint="send">
       <button type="submit" class="send" aria-label="Enviar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
     </form>
@@ -144,12 +143,12 @@ main{flex:1;min-height:0;display:flex;justify-content:center;padding:14px 14px 0
   <div class="fw-body"><div id="memedBox"></div><p class="pane" id="memedMsg" style="color:var(--mut)">Carregando a Memed…</p></div>
   <div class="fw-res" aria-hidden="true"></div>
 </section>
-<section class="fw glass fechada" id="w-exames" data-w="exames" aria-label="Exames">
-  <div class="fw-bar"><b>Exames</b><small>Arquivos do paciente</small><span class="sp"></span>
+<section class="fw glass fechada" id="w-exames" data-w="exames" aria-label="Arquivo">
+  <div class="fw-bar"><b>Arquivo</b><small id="arqNome">Arquivo do paciente</small><span class="sp"></span>
     <button type="button" data-a="min" title="Minimizar" aria-label="Minimizar">–</button><button type="button" data-a="max" title="Ampliar" aria-label="Ampliar">⤢</button></div>
   <div class="fw-body pane">
-    <div class="lista" id="lista"><div style="color:var(--mut)">Nenhum arquivo enviado nesta consulta.</div></div>
-    <label style="font-weight:400;color:var(--mut)"><input type="file" id="arqLocal" accept="image/*,application/pdf" hidden><span style="text-decoration:underline;cursor:pointer">Abrir arquivo de teste</span></label>
+    <div class="lista" id="lista" hidden></div>
+    <input type="file" id="arqLocal" accept="image/*,application/pdf" hidden>
     <div class="vbar" id="vctl" hidden><button id="zMenos" type="button">−</button><span id="zVal">100%</span><button id="zMais" type="button">+</button><button id="pAnt" type="button">‹</button><span id="pg"></span><button id="pProx" type="button">›</button></div>
     <div id="viewer"><div class="docempty" style="padding:30px 10px">Nenhum exame aberto.</div></div>
   </div>
@@ -234,10 +233,11 @@ async function chat(){
   try{const d=await api('/api/chat/'+id);const ms=d.mensagens||[];
     const assinatura=JSON.stringify(ms.map(m=>[m.id,m.texto,m.arquivo_url,m.lido_paciente_em]));if(assinatura===ultimo)return;ultimo=assinatura;
     const box=$('msgs');const fim=box.scrollHeight-box.scrollTop-box.clientHeight<60;box.innerHTML='';
-    ms.forEach(m=>{const e=document.createElement('div'),eu=m.autor==='medico',texto=m.texto||'',sys=/^(?:📹\s*)?Videochamada (?:solicitada|encerrada)/i.test(texto);
+    const ehSys=m=>/^(?:📹\s*)?Videochamada (?:solicitada|encerrada)/i.test(String(m.texto||''));
+    ms.filter((m,i)=>!(ehSys(m)&&ms[i+1]&&ehSys(ms[i+1]))).forEach(m=>{const e=document.createElement('div'),eu=m.autor==='medico',texto=m.texto||'',sys=/^(?:📹\s*)?Videochamada (?:solicitada|encerrada)/i.test(texto);
       e.className='m'+(sys?' sys':eu?' eu':'');if(sys)e.insertAdjacentHTML('beforeend',icons.video);
       const msg=document.createElement('div');msg.className='mtext';msg.textContent=sys?texto.replace(/^📹\s*/,'').replace(/ Toque em Aceitar para entrar\.?/i,''):texto;e.appendChild(msg);
-      if(m.arquivo_url){const a=document.createElement('a');a.href='#';a.insertAdjacentHTML('beforeend',icons.clip);a.append(document.createTextNode(' '+(m.arquivo_nome||'arquivo')));a.onclick=ev=>{ev.preventDefault();abrirUrl(m.arquivo_url,m.arquivo_tipo)};e.appendChild(a)}
+      if(m.arquivo_url){const a=document.createElement('a');a.href='#';a.insertAdjacentHTML('beforeend',icons.clip);a.append(document.createTextNode(' '+(m.arquivo_nome||'arquivo')));a.onclick=ev=>{ev.preventDefault();abrirUrl(m.arquivo_url,m.arquivo_tipo,m.arquivo_nome)};if(m.arquivo_tipo==='imagem'&&/^https:\/\//.test(m.arquivo_url)){const im=document.createElement('img');im.src=m.arquivo_url;im.alt='';im.loading='lazy';im.style.cssText='display:block;max-width:220px;max-height:200px;border-radius:10px;margin-top:4px';a.appendChild(im)}e.appendChild(a)}
       const meta=document.createElement('span');meta.className='mmeta';meta.textContent=hora(m);
       if(eu&&!sys){const ck=document.createElement('span');ck.title=m.lido_paciente_em?'Lido pelo paciente':'Enviado';ck.className=m.lido_paciente_em?'read':'';ck.innerHTML=m.lido_paciente_em?icons.double:icons.check;meta.appendChild(ck)}
       e.appendChild(meta);box.appendChild(e)});
@@ -251,15 +251,18 @@ setInterval(chat,3000);chat();
 /* ── exames ─────────────────────────────────────────── */
 let zoom=1,pdf=null,pagina=1,img=null;
 function renderLista(){const l=$('lista');if(!arquivos.length)return;l.innerHTML='';arquivos.forEach(m=>{const b=document.createElement('button');b.type='button';b.innerHTML=icons.clip;b.append(document.createTextNode(' '+(m.arquivo_nome||'arquivo')));b.onclick=()=>abrirUrl(m.arquivo_url,m.arquivo_tipo);l.appendChild(b)})}
-function abrirUrl(url,tipo){if(!aberta('exames'))abrir('exames');(/pdf/i.test(tipo||'')||/\.pdf($|\?)/i.test(url))?abrirPdf({url}):abrirImg(url)}
+function abrirUrl(url,tipo,nome){$('arqNome').textContent=nome||'Arquivo do paciente';if(!aberta('exames'))abrir('exames');(/pdf/i.test(tipo||'')||/\.pdf($|\?)/i.test(url))?abrirPdf({url}):abrirImg(url)}
 function abrirImg(src){pdf=null;$('viewer').innerHTML='';img=new Image();img.src=src;img.style.maxWidth='100%';$('viewer').appendChild(img);zoom=1;aplicarZoom();$('vctl').hidden=false;$('pg').textContent='';$('pAnt').hidden=$('pProx').hidden=true}
 async function abrirPdf(src){try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';pdf=await pdfjsLib.getDocument(src).promise;pagina=1;zoom=1;$('vctl').hidden=false;$('pAnt').hidden=$('pProx').hidden=false;desenhar()}catch(e){aviso('Não foi possível abrir o PDF.')}}
 async function desenhar(){if(!pdf)return;const p=await pdf.getPage(pagina);const base=p.getViewport({scale:1});const larg=Math.max(220,$('viewer').clientWidth-16);const vp=p.getViewport({scale:larg/base.width*zoom*(devicePixelRatio||1)});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=(vp.width/(devicePixelRatio||1))+'px';await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;$('viewer').innerHTML='';$('viewer').appendChild(c);$('pg').textContent=pagina+'/'+pdf.numPages;$('zVal').textContent=Math.round(zoom*100)+'%'}
 function aplicarZoom(){if(pdf)return desenhar();if(img){img.style.maxWidth=zoom===1?'100%':'none';img.style.width=zoom===1?'':(zoom*100)+'%'}$('zVal').textContent=Math.round(zoom*100)+'%'}
 $('zMais').onclick=()=>{zoom=Math.min(4,zoom+.25);aplicarZoom()};$('zMenos').onclick=()=>{zoom=Math.max(.5,zoom-.25);aplicarZoom()};
 $('pAnt').onclick=()=>{if(pdf&&pagina>1){pagina--;desenhar()}};$('pProx').onclick=()=>{if(pdf&&pagina<pdf.numPages){pagina++;desenhar()}};
-$('clipLocal').onclick=()=>{aviso('Selecione um arquivo fictício. Ele abre só neste navegador.');$('arqLocal').click()};
-$('arqLocal').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!aberta('exames'))abrir('exames');const u=URL.createObjectURL(f);f.type==='application/pdf'?abrirPdf({url:u}):abrirImg(u)};
+$('clipLocal').onclick=()=>$('arqLocal').click();
+$('arqLocal').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>10*1024*1024)return aviso('Arquivo acima de 10 MB.');
+  const fd=new FormData();fd.append('arquivo',f);aviso('Enviando arquivo…',20000);
+  try{const r=await fetch(API+'/api/admin/modo-teste/anexo/'+encodeURIComponent(id),{method:'POST',headers:{Authorization:'Bearer '+tok()},body:fd});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Não foi possível enviar.');aviso('Arquivo enviado.',2000);ultimo=null;chat()}
+  catch(err){aviso(err.message,4000)}};
 
 /* ── prontuário ─────────────────────────────────────── */
 const campos=[...document.querySelectorAll('[data-p]')];const chaveP='cj-pront-teste-'+id;
@@ -285,7 +288,7 @@ async function abrirMemed(){
 /* ── vídeo: convite, janela flutuante e reconexão ───── */
 let frame=null,poll=null,emChamada=false;
 function entrarNaSala(d){
-  if(!frame){frame=DailyIframe.createFrame($('call'),{lang:'pt-BR',showLeaveButton:false,iframeStyle:{position:'absolute',inset:'0',width:'100%',height:'100%',border:'0'}});
+  if(!frame){frame=DailyIframe.createFrame($('call'),{lang:'pt-BR',showLeaveButton:false,showFullscreenButton:false,showParticipantsBar:false,iframeStyle:{position:'absolute',inset:'0',width:'100%',height:'100%',border:'0'}});
     frame.on('network-connection',e=>{$('pipst').textContent=e.event==='interrupted'?'Reconectando…':'Conectado'});
     frame.on('participant-joined',()=>{$('pipst').textContent='Paciente no vídeo';aviso('O paciente entrou no vídeo.')});
     frame.on('participant-left',()=>{$('pipst').textContent='O paciente saiu do vídeo'});
