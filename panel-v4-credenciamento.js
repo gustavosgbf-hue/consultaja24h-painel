@@ -41,7 +41,8 @@ function editor(e){
   <div class="cr-linha"><span>Valores</span><div class="cr-seg"><label class="${!e.preco_proprio?'on':''}"><input type="radio" name="cr-preco" value="tabela" ${!e.preco_proprio?'checked':''}> Tabela da especialidade</label><label class="${e.preco_proprio?'on':''}"><input type="radio" name="cr-preco" value="proprio" ${e.preco_proprio?'checked':''}> Valores próprios</label></div></div>
   <div class="cr-precos" ${e.preco_proprio?'':'hidden'}>${[['chatCentavos','Chat agendado'],['videoCentavos','Vídeo agendado'],['chatImediatoCentavos','Chat imediato'],['videoImediatoCentavos','Vídeo imediato']].map(([k,l])=>f('p-'+k,l+' (R$)',pr[k]!=null?reais(pr[k]):'','text','inputmode="decimal"')).join('')}${f('p-rep','Honorários (%)',pr.repassePercentual??70,'text','inputmode="numeric"')}</div>
   ${!e.preco_proprio&&pr.chatCentavos?`<p class="small muted">Tabela atual: chat R$ ${reais(pr.chatCentavos)} · vídeo R$ ${reais(pr.videoCentavos)} · imediato R$ ${reais(pr.chatImediatoCentavos)} / R$ ${reais(pr.videoImediatoCentavos)} · honorários ${pr.repassePercentual}%</p>`:''}</section>
- <section class="cr-sec"><h4>Contrato</h4><div class="cr-seg"><label class="${e.contrato_modo!=='eletronico'?'on':''}"><input type="radio" name="cr-ct" value="externo" ${e.contrato_modo!=='eletronico'?'checked':''}> Já assinado fora (aceita só as condições comerciais)</label><label class="${e.contrato_modo==='eletronico'?'on':''}"><input type="radio" name="cr-ct" value="eletronico" ${e.contrato_modo==='eletronico'?'checked':''}> Aceite eletrônico do contrato no painel</label></div></section>
+ <section class="cr-sec"><h4>Contrato</h4><div class="cr-seg"><label class="${e.contrato_modo!=='eletronico'?'on':''}"><input type="radio" name="cr-ct" value="externo" ${e.contrato_modo!=='eletronico'?'checked':''}> Já assinado fora (aceita só as condições comerciais)</label><label class="${e.contrato_modo==='eletronico'?'on':''}"><input type="radio" name="cr-ct" value="eletronico" ${e.contrato_modo==='eletronico'?'checked':''}> Aceite eletrônico do contrato no painel</label></div>
+  <label class="v4-field cr-data" ${e.contrato_modo==='eletronico'?'hidden':''}>Data de assinatura do contrato (como está no documento)<input id="cr-data" type="date" value="${esc(e.contrato_assinado_em||'')}" max="${new Date(Date.now()-3*3600e3).toISOString().slice(0,10)}"></label></section>
  ${e.faltando?.length&&e.id?`<p class="small cr-falta">Falta: ${esc(e.faltando.join(', '))}</p>`:''}
  <div class="v4-actions row"><button type="button" class="btn sm ghost" data-cr="fechar">Fechar</button><button type="button" class="btn sm" data-cr="salvar">Salvar rascunho</button>${e.tem_acesso?'':`<button type="button" class="btn sm primary" data-cr="concluir">${e.convite?.envios?'Salvar e reenviar convite':'Concluir e enviar convite'}</button>`}</div></div>`;
 }
@@ -53,13 +54,13 @@ function coletar(){
  const v=id=>document.getElementById('cr-'+id)?.value?.trim()??'';const e=A.edit;
  const proprio=document.querySelector('input[name="cr-preco"]:checked')?.value==='proprio';
  const body={id:e.id,nome:v('nome'),tratamento:v('trat'),nome_exibicao:v('exib'),email:v('email')||e.email,especialidade:v('esp')||e.especialidade,crm:v('crm')||e.crm,uf:(v('uf')||e.uf).toUpperCase(),rqe:v('rqe')||e.rqe,bio:v('bio'),
-  modalidades:document.getElementById('cr-video')?.checked?['chat','video']:['chat'],contrato_modo:document.querySelector('input[name="cr-ct"]:checked')?.value||'externo',confirmado_cfm:!!document.getElementById('cr-cfm')?.checked};
+  modalidades:document.getElementById('cr-video')?.checked?['chat','video']:['chat'],contrato_modo:document.querySelector('input[name="cr-ct"]:checked')?.value||'externo',contrato_assinado_em:v('data')||undefined,confirmado_cfm:!!document.getElementById('cr-cfm')?.checked};
  if(proprio){const p={};for(const k of ['chatCentavos','videoCentavos','chatImediatoCentavos','videoImediatoCentavos']){p[k]=centavos(v('p-'+k));if(!Number.isFinite(p[k])||p[k]<=0)throw Error('Preencha todos os valores próprios.')}p.repassePercentual=Number(v('p-rep'));body.preco_proprio=p}else body.preco_proprio=false;
  return body;
 }
 async function salvar(b,concluir){
  let body;try{body=coletar()}catch(err){return toast(err.message)}
- if(concluir){const ct=body.contrato_modo==='eletronico'?'aceite eletrônico do contrato':'contrato já assinado';if(!confirm(`Concluir o credenciamento e enviar o convite para ${body.email}?\n\nVai chamar de: ${body.nome_exibicao||'(gerado)'}\nContrato: ${ct}\nModalidades: ${body.modalidades.join(' e ')}`))return;body.concluir=true}
+ if(concluir){const ct=body.contrato_modo==='eletronico'?'aceite eletrônico do contrato':'contrato assinado em '+(body.contrato_assinado_em?body.contrato_assinado_em.split('-').reverse().join('/'):'(sem data)');if(!confirm(`Concluir o credenciamento e enviar o convite para ${body.email}?\n\nVai chamar de: ${body.nome_exibicao||'(gerado)'}\nContrato: ${ct}\nModalidades: ${body.modalidades.join(' e ')}`))return;body.concluir=true}
  b.disabled=true;try{const d=await api('/api/admin/especialistas/v4/credenciamento',{method:'POST',json:body});A.edit={...d.especialista};tocar();
   toast(concluir?(d.convite?.enviado?'Credenciamento concluído. Convite enviado.':'Salvo, mas o convite não saiu: '+(d.convite?.motivo||'tente reenviar.')):'Rascunho salvo.');await carregar()}
  catch(err){toast(err.message)}finally{b.disabled=false}
@@ -79,6 +80,7 @@ app.addEventListener('click',async ev=>{
 app.addEventListener('change',async ev=>{
  if(!admin)return;const t=ev.target;
  if(t.name==='cr-preco'){document.querySelector('.cr-precos').hidden=t.value!=='proprio';t.closest('.cr-seg').querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.contains(t)))}
+ if(t.name==='cr-ct'){const d=document.querySelector('.cr-data');if(d)d.hidden=t.value==='eletronico'}
  if(t.name==='cr-ct'||t.id==='cr-video')t.closest('.cr-seg')?.querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));
  if(t.id==='cr-foto'&&t.files?.[0]&&A.edit?.id){
   const f=t.files[0];if(f.size>3*1024*1024)return toast('Imagem até 3 MB.');
