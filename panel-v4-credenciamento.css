@@ -112,3 +112,11 @@ html.onb-aberto,html.onb-aberto body{overflow:hidden}
 .cr-det summary{cursor:pointer;font-weight:600;margin:8px 0}
 .cr-det textarea{width:100%;font:inherit;border:1px solid #dfe5df;border-radius:12px;padding:10px}
 @media (max-width:720px){.cr-perfil{grid-template-columns:1fr}.cr-precos{grid-template-columns:1fr 1fr}}
+
+/* Perfil: documentos aceitos */
+.doc-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.doc-topo h3{margin:0 0 2px}
+.doc-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;box-shadow:inset 0 1px 0 var(--rf-linha)}
+.doc-item>div:first-child{display:flex;flex-direction:column;gap:2px}
+.doc-acoes{display:flex;gap:6px;flex:none}
+@media (max-width:620px){.doc-topo,.doc-item{flex-direction:column;align-items:stretch}}

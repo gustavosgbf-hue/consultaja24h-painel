@@ -95,7 +95,7 @@ async function reduzir(file){
 
 // ══ Onboarding do médico ═══════════════════════════════════════════
 const O={d:null,passo:0,aberto:false,ocupado:false,bio:null,aceitos:{}};
-const passos=()=>{const d=O.d;if(!d)return [];if(d.so_aceite)return d.aceites_pendentes.map((_,i)=>'aceite:'+i);return ['boas','modos','fluxo','valores','assistente',...d.aceites_pendentes.map((_,i)=>'aceite:'+i),'perfil','agenda']};
+const passos=()=>{const d=O.d;if(!d)return [];if(O.tour)return ['boas','modos','fluxo','valores','assistente'];if(d.so_aceite)return d.aceites_pendentes.map((_,i)=>'aceite:'+i);return ['boas','modos','fluxo','valores','assistente',...d.aceites_pendentes.map((_,i)=>'aceite:'+i),'perfil','agenda']};
 async function verificar(){
  if(admin||inPreview())return;
  try{const d=await api('/api/especialista/v4/onboarding',{},false);O.d=d;if(d.mostrar&&!O.aberto){O.aberto=true;O.passo=0;O.bio=d.perfil.bio||'';abrir()}else if(!d.mostrar&&O.aberto)fechar()}catch{}
@@ -116,7 +116,7 @@ function tela(k){
   <div class="onb-linha"><span>Suas modalidades</span><div>${pill(true,'Chat')}${m.includes('video')?pill(dv.video,'Vídeo',!dv.video):''}</div></div>
   ${m.includes('video')?'<p class="onb-nota">No chat, você pode sugerir vídeo durante a consulta. O paciente só paga a diferença se aceitar.</p>':''}`}
  if(k==='fluxo')return `<h2>Pedidos e pagamentos</h2><ol class="onb-fluxo"><li><i>1</i><span><b>Paciente pede</b>Aparece no Atendimento, sem nome nem contato.</span></li><li><i>2</i><span><b>Você oferece um horário</b>${d.disponivel.imediato?'Ou toca em Atender agora, no imediato.':'Você escolhe entre os horários que abriu.'}</span></li><li><i>3</i><span><b>Paciente paga</b>Pix ou cartão. A oferta expira se não houver pagamento.</span></li><li><i>4</i><span><b>Consulta confirmada</b>Nome e contato aparecem. Você inicia na hora marcada.</span></li></ol>`;
- if(k==='valores')return `<h2>Honorários</h2><p class="onb-sub">Você recebe ${d.repasse_percentual}% do que o paciente paga.</p><div class="onb-tab"><div class="onb-tr onb-th"><span></span><span>Paciente paga</span><span>Você recebe</span></div>${d.valores.map(v=>`<div class="onb-tr"><span>${v.modalidade==='video'?'Vídeo':'Chat'} <small>${v.tipo}</small></span><span>${money(v.paciente)}</span><span class="onb-hon">${money(v.honorarios)}</span></div>`).join('')}</div><p class="onb-nota">Consultas confirmadas mantêm sempre o valor do momento da reserva.</p>`;
+ if(k==='valores')return `<h2>Honorários</h2><p class="onb-sub">Você recebe ${d.repasse_percentual}% do que o paciente paga.</p><div class="onb-tab"><div class="onb-tr onb-th"><span></span><span>Paciente paga</span><span>Você recebe</span></div>${d.valores.map(v=>`<div class="onb-tr"><span>${v.modalidade==='video'?'Vídeo':'Chat'} <small>${v.tipo}</small></span><span>${money(v.paciente)}</span><span class="onb-hon">${money(v.honorarios)}</span></div>`).join('')}</div><p class="onb-nota">Repasses quinzenais. Consultas confirmadas mantêm sempre o valor do momento da reserva.</p>`;
  if(k==='assistente')return `<h2>Assistente da agenda</h2><p class="onb-sub">Escreva ou fale do jeito que você falaria com uma secretária. Ele monta uma prévia e só muda algo depois que você confirmar.</p><div class="onb-ex"><span>${icon('mic')}</span><p>“Terças e quintas, das 14 às 18, até o fim do mês”</p></div><div class="onb-ex"><span>${icon('mic')}</span><p>“Fechar sexta”</p></div>${d.disponivel.imediato?`<div class="onb-ex"><span>${icon('mic')}</span><p>“Ficar no imediato por uma hora”</p></div>`:''}`;
  if(k.startsWith('aceite:')){const a=d.aceites_pendentes[+k.split(':')[1]];
   if(a.indisponivel)return `<h2>${esc(a.titulo)}</h2><p class="onb-sub">O contrato ainda está sendo publicado pela equipe. Assim que estiver disponível, ele aparece aqui para o seu aceite.</p>`;
@@ -132,7 +132,7 @@ function tela(k){
 }
 function desenhar(entrada){
  const ps=passos(),k=ps[O.passo],ultimo=O.passo===ps.length-1,ac=k?.startsWith('aceite:')?O.d.aceites_pendentes[+k.split(':')[1]]:null;
- const prox=k==='agenda'?'':ac?(ac.indisponivel?'':`<button type="button" class="onb-btn" data-onb="aceitar">Aceitar</button>`):k==='perfil'?`<button type="button" class="onb-btn" data-onb="perfil">Salvar e continuar</button>`:`<button type="button" class="onb-btn" data-onb="prox">${O.passo===0?'Começar':'Continuar'}</button>`;
+ const prox=O.tour&&ultimo?`<button type="button" class="onb-btn" data-onb="fim-tour">Fechar</button>`:k==='agenda'?'':ac?(ac.indisponivel?'':`<button type="button" class="onb-btn" data-onb="aceitar">Aceitar</button>`):k==='perfil'?`<button type="button" class="onb-btn" data-onb="perfil">Salvar e continuar</button>`:`<button type="button" class="onb-btn" data-onb="prox">${O.passo===0?'Começar':'Continuar'}</button>`;
  const fim=k==='agenda'?`<div class="onb-fim"><button type="button" class="onb-btn" data-onb="agenda">Abrir meus horários</button><button type="button" class="onb-sec" data-onb="depois">Fazer depois</button></div>`:'';
  host().innerHTML=`<div class="onb-fundo"></div><div class="onb-folha ${entrada?'entra':''}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="onb-t"><div class="onb-topo"><div class="onb-pontos" aria-label="Passo ${O.passo+1} de ${ps.length}">${ps.map((_,i)=>`<i class="${i<O.passo?'feito':i===O.passo?'atual':''}"></i>`).join('')}</div></div>
   <div class="onb-corpo" id="onb-t">${tela(k)}</div>
@@ -141,7 +141,7 @@ function desenhar(entrada){
 }
 function ir(n){const ps=passos();O.passo=Math.max(0,Math.min(ps.length-1,n));const go=()=>desenhar(false);(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)?document.startViewTransition(go):go()}
 document.addEventListener('click',async ev=>{
- const b=ev.target.closest('[data-onb]');if(!b||O.ocupado)return;const a=b.dataset.onb;tocar();
+ const b=ev.target.closest('[data-onb]');if(!b||O.ocupado)return;const a=b.dataset.onb;if(['tour','doc-ver','doc-pdf'].includes(a))return;tocar();
  if(a==='prox')return ir(O.passo+1);
  if(a==='voltar')return ir(O.passo-1);
  if(a==='aceitar'){
@@ -162,9 +162,36 @@ document.addEventListener('click',async ev=>{
   catch(err){O.ocupado=false;b.disabled=false;toast(err.message)}
   return;
  }
+ if(a==='fim-tour'){O.tour=false;fechar();return}
  if(a==='agenda'||a==='depois'){fechar();if(a==='agenda'){S.tab='agenda';S.selected=null}await refresh();return}
 });
 document.addEventListener('keydown',ev=>{if(!O.aberto||ev.key!=='Tab')return;const f=[...document.querySelectorAll('#onb button,#onb input,#onb textarea,#onb [tabindex="0"]')].filter(x=>!x.disabled);if(!f.length)return;const i=f.indexOf(document.activeElement);if(ev.shiftKey&&i<=0){ev.preventDefault();f.at(-1).focus()}else if(!ev.shiftKey&&i===f.length-1){ev.preventDefault();f[0].focus()}});
 
-window.cjCred={admCred,carregar};window.cjOnb={verificar};
+// ── Perfil: documentos aceitos e rever a apresentação ──
+const DOC={lista:null,carregando:false};
+async function carregarDocs(){if(DOC.carregando)return;DOC.carregando=true;try{DOC.lista=(await api('/api/especialista/v4/aceites',{},false)).aceites}catch{DOC.lista=[]}DOC.carregando=false;if(S.tab==='perfil'&&!S.selected)render()}
+const dt=t=>new Date(t).toLocaleString('pt-BR',{timeZone:'America/Fortaleza',dateStyle:'long',timeStyle:'short'});
+const nomeDoc=a=>a.tipo==='contrato'?'Contrato de prestação de serviços':'Condições comerciais';
+function perfilCard(){
+ if(admin||inPreview())return '';
+ if(!DOC.lista){carregarDocs();}
+ const l=DOC.lista||[];
+ return `<div class="card doc-card"><div class="doc-topo"><div><h3>Contrato e condições</h3><p class="small muted">O que você aceitou no painel, com data e código de verificação.</p></div><button type="button" class="btn sm ghost" data-onb="tour">Rever apresentação</button></div>
+  ${!DOC.lista?'<p class="small muted">Carregando…</p>':l.length?l.map(a=>`<div class="doc-item"><div><b>${esc(nomeDoc(a))}</b><span class="small muted">Aceito em ${esc(dt(a.aceito_em))} · versão ${esc(a.versao)}</span></div><div class="doc-acoes"><button type="button" class="btn sm ghost" data-onb="doc-ver" data-v="${esc(a.id)}">Ver</button><button type="button" class="btn sm ghost" data-onb="doc-pdf" data-v="${esc(a.id)}">Salvar PDF</button></div></div>`).join(''):'<p class="small muted">Nenhum aceite registrado ainda.</p>'}</div>`;
+}
+function abrirDoc(id,imprimir){
+ const a=(DOC.lista||[]).find(x=>String(x.id)===String(id));if(!a)return;
+ const p=S.p||{};
+ const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nomeDoc(a))} - ConsultaJá24h</title><style>body{font:15px/1.6 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#12251c;max-width:720px;margin:40px auto;padding:0 24px}h1{font-size:22px;margin:0 0 4px}.m{color:#5e6d66;font-size:13px;margin:0 0 24px}.t{white-space:pre-wrap;border-top:1px solid #e3e9e4;border-bottom:1px solid #e3e9e4;padding:20px 0}.r{font-size:12.5px;color:#5e6d66;margin-top:20px}@media print{body{margin:0}}</style></head><body><h1>${esc(nomeDoc(a))}</h1><p class="m">ConsultaJá24h · JG Fonseca Serviços Médicos LTDA</p><div class="t">${esc(a.conteudo)}</div><div class="r">Aceito eletronicamente por ${esc(a.nome_confirmado)} (${esc(p.nome_exibicao||'')}, CRM ${esc(p.crm||'')}-${esc(p.uf||'')}) em ${esc(dt(a.aceito_em))}.<br>Versão ${esc(a.versao)} · código de verificação ${esc(a.hash)}</div>${imprimir?'<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script>':''}</body></html>`;
+ const w=window.open('','_blank');
+ if(!w){const u=URL.createObjectURL(new Blob([html],{type:'text/html'}));const l=document.createElement('a');l.href=u;l.download=(a.tipo==='contrato'?'contrato':'condicoes-comerciais')+'-'+a.versao+'.html';l.click();setTimeout(()=>URL.revokeObjectURL(u),5000);return}
+ w.document.open();w.document.write(html);w.document.close();
+}
+document.addEventListener('click',async ev=>{
+ const b=ev.target.closest('[data-onb="tour"],[data-onb="doc-ver"],[data-onb="doc-pdf"]');if(!b)return;const a=b.dataset.onb;
+ if(a==='tour'){try{O.d=O.d||await api('/api/especialista/v4/onboarding',{},false)}catch(err){return toast(err.message)}O.tour=true;O.aberto=true;O.passo=0;return abrir()}
+ abrirDoc(b.dataset.v,a==='doc-pdf');
+});
+
+window.cjCred={admCred,carregar};window.cjOnb={verificar,perfilCard};
 })();
