@@ -106,7 +106,8 @@ html.onb-aberto,html.onb-aberto body{overflow:hidden}
 .cr-seg input{accent-color:#1f6e4d}
 .cr-precos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
 .cr-falta{color:#8a5a00}
-.cr-precos[hidden]{display:none!important}
+.cr-precos[hidden],.cr-data[hidden]{display:none!important}
+.cr-data{max-width:320px;margin-top:10px}
 .onb-folha:focus{outline:none}
 .cr-aceites{margin-top:14px;padding:12px 14px;border-radius:14px;background:#f5f8f6}.cr-aceites h4{margin:0 0 8px}
 .cr-det summary{cursor:pointer;font-weight:600;margin:8px 0}
