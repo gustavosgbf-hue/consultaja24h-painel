@@ -1191,7 +1191,7 @@ async function salvarPerfil(){
     const nomeEl=document.getElementById('perfil-nome-display');if(nomeEl)nomeEl.textContent=nome_exibicao||'-';
     const navNome=document.getElementById('nav-nome');if(navNome&&nome_exibicao)navNome.textContent=nome_exibicao;
     if(especialista){especialista.nome_exibicao=nome_exibicao;especialista.bio=bio;especialista.rqe=rqe;localStorage.setItem('especialista',JSON.stringify(especialista));}
-    mostrarToast('Atualização salva. A publicação depende de revisão administrativa.','success');
+    mostrarToast('Atualização salva.','success');
   }catch(e){mostrarToast(e.message||'Erro ao salvar perfil.','error');}
   finally{btn.disabled=false;btn.textContent='Salvar perfil';}
 }
