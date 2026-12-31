@@ -2,7 +2,7 @@
 // Usa os globais do panel-v4-real.js: S, api, render, refresh, toast, esc, icon, btn, sp, money, admin, inPreview, app, tocar, transicao.
 (function(){
 'use strict';
-const ESPS=[['psiquiatria','Psiquiatria'],['endocrinologia','Endocrinologia'],['ginecologia','Ginecologia'],['ortopedia','Ortopedia']];
+const ESPS=[['psiquiatria','Psiquiatria'],['endocrinologia','Endocrinologia'],['ginecologia','Ginecologia'],['ortopedia','Ortopedia'],['cirurgia-geral','Cirurgia Geral']];
 const STATUS={rascunho:['Rascunho','gray'],concluido_sem_convite:['Convite não saiu','warn'],convidado:['Convite enviado',''],convite_expirado:['Convite expirado','warn'],primeiro_acesso:['Senha criada, falta o onboarding',''],ativo:['Ativo','ok']};
 const reais=c=>(c/100).toFixed(2).replace('.',',');
 const centavos=v=>Math.round(Number(String(v).replace(/\./g,'').replace(',','.'))*100);
