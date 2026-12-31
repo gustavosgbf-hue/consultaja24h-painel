@@ -1718,16 +1718,19 @@ function renderizarDetalhesRenovacaoAdmin(p) {
     conteudo.appendChild(a);
   };
   conteudo.replaceChildren();
-  criarLink('Abrir receita anterior (PDF/imagem)',anexos.receita_anterior);
+  if(dados.julie_pdf_privado===true){
+    const b=document.createElement('button');b.type='button';b.className='cj-chip-btn';b.textContent='Baixar receita anterior (PDF protegido)';
+    b.onclick=(e)=>baixarReceitaPrivada(p.id,e);conteudo.appendChild(b);
+  }else criarLink('Abrir receita anterior (PDF/imagem)',anexos.receita_anterior);
   criarLink('Abrir documento de identificação',anexos.documento);
-  if(!safeUrl(anexos.receita_anterior)) criarLinha('Receita anterior','Anexo não encontrado');
+  if(dados.julie_pdf_privado!==true&&!safeUrl(anexos.receita_anterior)) criarLinha('Receita anterior','Anexo não encontrado');
   criarLinha('Medicamentos informados',p.medicacoes || 'Não informado');
   criarLinha('E-mail para prescrição',p.email || 'Não informado');
   const labels={
     tipo_receita:'Tipo de receita informado',
     condicao_diagnostico:'Condição/diagnóstico',tempo_uso:'Tempo de uso',
     mudanca_dose:'Mudança de dose',efeitos_colaterais:'Efeitos colaterais',
-    informacoes_importantes:'Informações importantes',medico_original:'Médico prescritor',
+    informacoes_importantes:'Informações importantes',endereco_residencial:'Endereço residencial',medico_original:'Médico prescritor',
     acompanhamento:'Acompanhamento médico',laudo_diagnostico:'Laudo/diagnóstico',
     origem_pedido:'Origem do pedido',medicamento_declarado:'Medicamento declarado',
     peso_atual_kg:'Peso (kg)',altura_cm:'Altura (cm)',declara_uso_previo:'Uso prévio',
@@ -2978,6 +2981,15 @@ if (count) count.textContent=renovData.length;
 if (renovVisible) renderRenovacoes();
 } catch(e) {}
 }
+async function baixarReceitaPrivada(id,event){
+  event?.stopPropagation();
+  try{
+    const r=await fetch(API+'/api/medico/renovacao/'+Number(id)+'/receita-privada',{headers:{Authorization:'Bearer '+getToken()},cache:'no-store'});
+    if(!r.ok||!String(r.headers.get('Content-Type')||'').startsWith('application/pdf'))throw Error('indisponivel');
+    const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');
+    a.href=url;a.download='receita-anterior.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch{alert('Documento indisponível. Assuma a consulta ou confira sua sessão.')}
+}
 function toggleRenovacoes() { renovVisible=!renovVisible; document.getElementById('renov-lista').style.display=renovVisible?'block':'none'; if(renovVisible) renderRenovacoes(); }
 function renderRenovacoes() {
 const container=document.getElementById('renov-lista');
@@ -2989,7 +3001,7 @@ const tipoLabel=r.tipo==='renovacao_fisica'?'Física':'Digital';
 const triagemSafe=escHtml(r.triagem||r.medicacoes||'-');
 const nomeSafe=escHtml(r.nome||'Paciente');
 const anexos=normalizarObj(r.anexos_urls);
-const receitaLink=anexos.receita_anterior?`<a class="cj-card-link" href="${escAttr(safeUrl(anexos.receita_anterior))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${cjIco('file')}Receita anterior</a>`:'';
+const receitaLink=normalizarObj(r.questionario).julie_pdf_privado===true?`<button class="cj-chip-btn" onclick="baixarReceitaPrivada(${Number(r.id)},event)">${cjIco('file')}Receita anterior protegida</button>`:anexos.receita_anterior?`<a class="cj-card-link" href="${escAttr(safeUrl(anexos.receita_anterior))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${cjIco('file')}Receita anterior</a>`:'';
 const status=r.status==='assumido'
   ? '<span class="pc-status-badge">Em atendimento</span>'
   : `<span class="cj-actions"><button class="cj-chip-btn" onclick="abrirMemedRenovacao('${r.id}',event)">${cjIco('file')}Prescrever</button><button class="btn-assumir" onclick="assumirAtendimento('${r.id}',event)">Assumir</button><button class="cj-chip-btn cj-chip-btn--ok" onclick="encerrarRenovacaoResolvida('${r.id}',event)">Resolvida</button></span>`;
@@ -3010,7 +3022,7 @@ condicao_diagnostico:'Condição/diagnóstico',
 tempo_uso:'Tempo de uso',
 mudanca_dose:'Mudança de dose',
 efeitos_colaterais:'Efeitos colaterais',
-informacoes_importantes:'Informações importantes',
+informacoes_importantes:'Informações importantes',endereco_residencial:'Endereço residencial',
 medico_original:'Médico/especialidade original',
 acompanhamento:'Acompanhamento regular',
 laudo_diagnostico:'Laudo/diagnóstico documentado'
