@@ -32,7 +32,7 @@
 <script src="/panel-notify-v1.js?v=1" defer></script>
 <script src="/panel-repasses-admin.js?v=1" defer></script>
 <link rel="stylesheet" href="/panel-solicitacoes-especialistas.css?v=1">
-<script src="/panel-solicitacoes-especialistas.js?v=2" defer></script>
+<script src="/panel-solicitacoes-especialistas.js?v=3" defer></script>
 <script src="/panel-financeiro-admin.js?v=4" defer></script>
 <script src="/panel-autopilot-admin.js?v=5" defer></script>
 <script src="/panel-operacao-admin.js?v=20261226-margem1" defer></script>
@@ -4376,7 +4376,7 @@ function cjV4AtivarModo(modo){
     document.getElementById('screen-app').style.display='block';
     document.body.classList.add('app-autenticado','cj-v4-specialist-active');
     geral.hidden=true;geral.style.display='none';spec.hidden=false;
-    if(!frame.getAttribute('src'))frame.src='/panel-v4-real.html?v=14'+(adminSpec?'&admin=1':'');
+    if(!frame.getAttribute('src'))frame.src='/panel-v4-real.html?v=15'+(adminSpec?'&admin=1':'');
     let esp={};try{esp=JSON.parse(localStorage.getItem('especialista')||'{}');}catch(_){}
     document.getElementById('nav-nome').textContent=adminSpec?(medico?.nome||'Administrador'):(esp.nome||'Especialista');
     localStorage.setItem('cj_v4_ultimo_modo','especialista');
